@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Apps by CRB — download them and run them on your own computer.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" id="themeColor">
+<title>Apps — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+/* Set theme before first paint (shared key with the other CRB sites). */
+(function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#666;--line:#e5e5e5;--hover:#f6f6f6;--btn:#111;--btnfg:#fff}
+[data-theme=dark]{--bg:#000;--fg:#eee;--mut:#9a9a9a;--line:#2a2a2a;--hover:#111;--btn:#eee;--btnfg:#000}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.06em;text-decoration:none}
+.right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+select{height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;cursor:pointer;max-width:46vw}
+.iconbtn{height:40px;width:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center}
+.navbtn{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+@media (hover:hover){.navbtn:hover,.iconbtn:hover{background:var(--hover)}}
+h1{font-size:clamp(30px,7vw,46px);margin:18px 0 6px;letter-spacing:-.01em}
+p.intro{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.apps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.app{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.app .top{display:flex;align-items:center;gap:12px}
+.app .ico{width:44px;height:44px;border-radius:10px;flex:0 0 auto}
+.app h2{margin:0;font-size:20px}
+.app .plat{color:var(--mut);font-size:12px;letter-spacing:.02em;margin-top:2px}
+.app p{margin:0;color:var(--mut);font-size:14px;flex:1 1 auto}
+.app .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.app .row a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--bg);text-decoration:none;cursor:pointer;padding:0 16px;font-weight:600}
+.app .row a.primary{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+@media (hover:hover){.app .row a:hover{background:var(--hover)}.app .row a.primary:hover{opacity:.9;background:var(--btn)}}
+footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media (max-width:480px){.right{gap:6px}select{max-width:34vw}.navbtn{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/" data-t="projects">Projects</a>
+      <a class="navbtn" href="/learning/" data-t="learning">Learning</a>
+      <a class="navbtn" href="/research/" data-t="research">Research</a>
+      <a class="navbtn" href="/games/" data-t="games">Games</a>
+      <label class="vh" for="lang" data-t="language">Language</label>
+      <select id="lang"></select>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+
+  <main>
+    <h1>Apps</h1>
+    <p class="intro" data-t="intro"></p>
+    <ul class="apps" id="apps"></ul>
+  </main>
+
+  <footer>
+    <span>Apps</span>
+    <span data-t="made">Made by CRB with Claude.</span>
+  </footer>
+</div>
+
+<noscript><p style="padding:16px">This page needs JavaScript. The apps are on <a href="https://github.com/brknue">GitHub</a>.</p></noscript>
+<script src="i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+  var I18N = window.CRB_APPS_I18N || { en: {} };
+  var APPS = window.CRB_APPS || [];
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+
+  function pickLang() {
+    var q = new URLSearchParams(location.search).get('lang'); if (q && I18N[q]) return q;
+    var s = null; try { s = localStorage.getItem('plain.lang'); } catch (e) {} if (s && I18N[s]) return s;
+    var nav = navigator.languages || [navigator.language || 'en'];
+    for (var i = 0; i < nav.length; i++) { var c = String(nav[i]).toLowerCase().split('-')[0]; if (I18N[c]) return c; }
+    return 'en';
+  }
+  var lang = pickLang();
+  function t(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
+
+  function fillLangSelect() {
+    var html = '';
+    Object.keys(I18N).forEach(function (c) { html += '<option value="' + c + '"' + (c === lang ? ' selected' : '') + '>' + esc(I18N[c]._n) + '</option>'; });
+    html += '<optgroup label="' + esc(t('more')) + '">';
+    (window.CRB_APPS_MORE_LANGS || []).forEach(function (l) { html += '<option value="gt:' + l[0] + '">' + esc(l[1]) + '</option>'; });
+    $('lang').innerHTML = html + '</optgroup>';
+  }
+  function googleTranslate(code) {
+    var host = location.hostname.replace(/-/g, '--').replace(/\./g, '-') + '.translate.goog';
+    location.href = 'https://' + host + location.pathname + '?lang=en&_x_tr_sl=en&_x_tr_tl=' + encodeURIComponent(code) + '&_x_tr_hl=' + encodeURIComponent(code);
+  }
+  function renderApps() {
+    var ul = $('apps'); ul.innerHTML = '';
+    APPS.forEach(function (a) {
+      var li = document.createElement('li'); li.className = 'app';
+      li.innerHTML =
+        '<div class="top">' +
+          '<img class="ico" src="' + esc(a.url) + 'icon.svg" alt="" width="44" height="44" onerror="this.style.display=\'none\'">' +
+          '<div><h2>' + esc(a.name) + '</h2>' + (a.plat ? '<div class="plat">' + esc(a.plat) + '</div>' : '') + '</div>' +
+        '</div>' +
+        '<p>' + esc(t(a.tag)) + '</p>' +
+        '<div class="row">' +
+          '<a class="primary" href="' + esc(a.url) + '">' + esc(t('open')) + '</a>' +
+          (a.repo ? '<a href="' + esc(a.repo) + '" rel="noopener">' + esc(t('github')) + '</a>' : '') +
+        '</div>';
+      ul.appendChild(li);
+    });
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = I18N[lang] && I18N[lang]._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.getAttribute('data-t')); });
+    $('lang').setAttribute('aria-label', t('language'));
+    paintTheme(); renderApps();
+  }
+  $('lang').onchange = function () {
+    var v = this.value;
+    if (v.indexOf('gt:') === 0) { if (confirm(t('moreNote'))) googleTranslate(v.slice(3)); this.value = lang; return; }
+    lang = v; try { localStorage.setItem('plain.lang', v); } catch (e) {} applyLang();
+  };
+
+  function theme() { return document.documentElement.getAttribute('data-theme'); }
+  function paintTheme() {
+    var d = theme() === 'dark';
+    $('theme').textContent = d ? '☀' : '☾';
+    $('theme').setAttribute('aria-label', t(d ? 'light' : 'dark'));
+    $('theme').title = t(d ? 'light' : 'dark');
+    $('themeColor').setAttribute('content', d ? '#000000' : '#ffffff');
+  }
+  $('theme').onclick = function () {
+    var n = theme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try { localStorage.setItem('plain.theme', n); } catch (e) {}
+    paintTheme();
+  };
+
+  fillLangSelect();
+  applyLang();
+})();
+</script>
+</body>
+</html>

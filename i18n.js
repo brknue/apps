@@ -1,0 +1,68 @@
+/* Apps hub — interface text. Same language set and shared keys (plain.lang, plain.theme)
+   as the other CRB sites. English is the fallback. Full translations: English, Deutsch,
+   Türkçe, Español, Français; every other language shows in the picker and falls back to
+   English here. "More languages" opens Google Translate.
+   Add a new app by appending to CRB_APPS at the bottom and a one-line description key. */
+window.CRB_APPS_I18N = {
+  en: { _n: 'English', language: 'Language', more: 'More languages (Google Translate)…',
+    moreNote: 'This opens the page through Google Translate, so Google sees this page. Continue?',
+    projects: 'Projects', learning: 'Learning', research: 'Research', games: 'Games',
+    dark: 'Dark mode', light: 'Light mode',
+    intro: 'Apps by CRB — download them and run them on your own computer. More coming soon.',
+    open: 'Open', github: 'GitHub', made: 'Made by CRB with Claude.', source: 'Source',
+    crbhubD: 'A privacy & security toolkit: 37 tools in one hardened desktop app. Everything runs locally.' },
+
+  de: { _n: 'Deutsch', language: 'Sprache', more: 'Weitere Sprachen (Google Übersetzer)…',
+    moreNote: 'Das öffnet die Seite über Google Übersetzer, Google sieht also diese Seite. Weiter?',
+    projects: 'Projekte', learning: 'Lernen', research: 'Forschung', games: 'Spiele',
+    dark: 'Dunkelmodus', light: 'Hellmodus',
+    intro: 'Apps von CRB — herunterladen und auf dem eigenen Computer ausführen. Weitere folgen bald.',
+    open: 'Öffnen', github: 'GitHub', made: 'Gemacht von CRB mit Claude.', source: 'Quelle',
+    crbhubD: 'Ein Werkzeugkasten für Privatsphäre und Sicherheit: 37 Werkzeuge in einer abgesicherten Desktop-App. Alles läuft lokal.' },
+
+  tr: { _n: 'Türkçe', language: 'Dil', more: 'Daha fazla dil (Google Çeviri)…',
+    moreNote: 'Bu, sayfayı Google Çeviri üzerinden açar; Google bu sayfayı görür. Devam edilsin mi?',
+    projects: 'Projeler', learning: 'Öğrenme', research: 'Araştırma', games: 'Oyunlar',
+    dark: 'Koyu mod', light: 'Açık mod',
+    intro: 'CRB uygulamaları — indir ve kendi bilgisayarında çalıştır. Yakında daha fazlası.',
+    open: 'Aç', github: 'GitHub', made: 'CRB tarafından Claude ile yapıldı.', source: 'Kaynak',
+    crbhubD: 'Bir gizlilik ve güvenlik araç kutusu: güçlendirilmiş tek bir masaüstü uygulamasında 37 araç. Her şey yerel çalışır.' },
+
+  es: { _n: 'Español', language: 'Idioma', more: 'Más idiomas (Google Translate)…',
+    moreNote: 'Esto abre la página a través de Google Translate, así que Google verá esta página. ¿Continuar?',
+    projects: 'Proyectos', learning: 'Aprender', research: 'Investigación', games: 'Juegos',
+    dark: 'Modo oscuro', light: 'Modo claro',
+    intro: 'Apps de CRB — descárgalas y ejecútalas en tu propio ordenador. Pronto habrá más.',
+    open: 'Abrir', github: 'GitHub', made: 'Hecho por CRB con Claude.', source: 'Código',
+    crbhubD: 'Una caja de herramientas de privacidad y seguridad: 37 herramientas en una app de escritorio reforzada. Todo se ejecuta en local.' },
+
+  fr: { _n: 'Français', language: 'Langue', more: 'Plus de langues (Google Traduction)…',
+    moreNote: 'Cela ouvre la page via Google Traduction : Google verra cette page. Continuer ?',
+    projects: 'Projets', learning: 'Apprendre', research: 'Recherche', games: 'Jeux',
+    dark: 'Mode sombre', light: 'Mode clair',
+    intro: 'Applications de CRB — téléchargez-les et lancez-les sur votre propre ordinateur. D’autres à venir.',
+    open: 'Ouvrir', github: 'GitHub', made: 'Fait par CRB avec Claude.', source: 'Source',
+    crbhubD: 'Une boîte à outils de confidentialité et de sécurité : 37 outils dans une application de bureau renforcée. Tout fonctionne en local.' },
+
+  it: { _n: 'Italiano' }, pt: { _n: 'Português' }, nl: { _n: 'Nederlands' }, pl: { _n: 'Polski' },
+  ru: { _n: 'Русский' }, uk: { _n: 'Українська' }, ar: { _n: 'العربية', _rtl: true }, fa: { _n: 'فارسی', _rtl: true },
+  hi: { _n: 'हिन्दी' }, zh: { _n: '中文' }, ja: { _n: '日本語' }, ko: { _n: '한국어' },
+  id: { _n: 'Bahasa Indonesia' }, vi: { _n: 'Tiếng Việt' }, sv: { _n: 'Svenska' }
+};
+
+/* The apps shown on the hub. Add a new one here (and a description key above). */
+window.CRB_APPS = [
+  { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows' }
+];
+
+window.CRB_APPS_MORE_LANGS = [
+  ['af','Afrikaans'],['sq','Shqip'],['am','አማርኛ'],['hy','Հայերեն'],['az','Azərbaycanca'],['eu','Euskara'],['be','Беларуская'],['bn','বাংলা'],['bs','Bosanski'],['bg','Български'],
+  ['ca','Català'],['ceb','Cebuano'],['ny','Chichewa'],['hr','Hrvatski'],['cs','Čeština'],['da','Dansk'],['eo','Esperanto'],['et','Eesti'],['tl','Filipino'],['fi','Suomi'],
+  ['gl','Galego'],['ka','ქართული'],['el','Ελληνικά'],['gu','ગુજરાતી'],['ht','Kreyòl ayisyen'],['ha','Hausa'],['haw','ʻŌlelo Hawaiʻi'],['iw','עברית'],['hmn','Hmoob'],['hu','Magyar'],
+  ['is','Íslenska'],['ig','Igbo'],['ga','Gaeilge'],['jw','Basa Jawa'],['kn','ಕನ್ನಡ'],['kk','Қазақша'],['km','ខ្មែរ'],['rw','Kinyarwanda'],['ku','Kurdî'],['ky','Кыргызча'],
+  ['lo','ລາວ'],['la','Latina'],['lv','Latviešu'],['lt','Lietuvių'],['lb','Lëtzebuergesch'],['mk','Македонски'],['mg','Malagasy'],['ms','Bahasa Melayu'],['ml','മലയാളം'],['mt','Malti'],
+  ['mi','Māori'],['mr','मराठी'],['mn','Монгол'],['my','မြန်မာ'],['ne','नेपाली'],['no','Norsk'],['or','ଓଡ଼ିଆ'],['ps','پښتو'],['pa','ਪੰਜਾਬੀ'],['ro','Română'],
+  ['sm','Gagana Samoa'],['gd','Gàidhlig'],['sr','Српски'],['st','Sesotho'],['sn','Shona'],['sd','سنڌي'],['si','සිංහල'],['sk','Slovenčina'],['sl','Slovenščina'],['so','Soomaali'],
+  ['su','Basa Sunda'],['sw','Kiswahili'],['tg','Тоҷикӣ'],['ta','தமிழ்'],['tt','Татар'],['te','తెలుగు'],['th','ไทย'],['tk','Türkmençe'],['ur','اردو'],['ug','ئۇيغۇرچە'],
+  ['uz','Oʻzbekcha'],['cy','Cymraeg'],['xh','isiXhosa'],['yi','ייִדיש'],['yo','Yorùbá'],['zu','isiZulu'],['zh-TW','中文（繁體）']
+];
