@@ -44,6 +44,14 @@ p.intro{color:var(--mut);margin:0 0 22px;max-width:62ch}
 .app .row a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--bg);text-decoration:none;cursor:pointer;padding:0 16px;font-weight:600}
 .app .row a.primary{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
 @media (hover:hover){.app .row a:hover{background:var(--hover)}.app .row a.primary:hover{opacity:.9;background:var(--btn)}}
+.app .dl{position:relative}
+.app .dl>button{display:inline-flex;align-items:center;gap:6px;min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--bg);cursor:pointer;padding:0 16px;font-weight:600}
+@media (hover:hover){.app .dl>button:hover{background:var(--hover)}}
+.dlmenu{position:absolute;left:0;top:calc(100% + 6px);z-index:20;min-width:250px;max-width:calc(100vw - 32px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.dlmenu[hidden]{display:none}
+.dlmenu .dlh{font-size:12px;color:var(--mut);padding:4px 10px 6px}
+.app .dlmenu a{display:flex;align-items:center;width:100%;justify-content:flex-start;white-space:nowrap;min-height:40px;border:0;border-radius:7px;padding:0 10px;font-weight:500}
+@media (hover:hover){.app .dlmenu a:hover{background:var(--hover)}}
 footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:2px solid var(--fg);outline-offset:2px}
@@ -122,10 +130,22 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
         '<div class="row">' +
           '<a class="primary" href="' + esc(a.url) + '">' + esc(t('open')) + '</a>' +
           (a.repo ? '<a href="' + esc(a.repo) + '" rel="noopener">' + esc(t('github')) + '</a>' : '') +
+          (a.downloads && a.downloads.length ? '<div class="dl"><button type="button" aria-haspopup="true" aria-expanded="false">' + esc(t('download')) + ' <span aria-hidden="true">▾</span></button>' +
+            '<div class="dlmenu" role="menu" hidden><div class="dlh">' + esc(t('dlChoose')) + '</div>' +
+            a.downloads.map(function (d) { return '<a role="menuitem" href="' + esc(d.url) + '" rel="noopener">' + esc(t(d.k)) + '</a>'; }).join('') + '</div></div>' : '') +
         '</div>';
       ul.appendChild(li);
+      var dl = li.querySelector('.dl');
+      if (dl) {
+        var b = dl.querySelector('button'), m = dl.querySelector('.dlmenu');
+        b.addEventListener('click', function (e) { e.stopPropagation(); var open = m.hidden; closeMenus(); m.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { var r = m.getBoundingClientRect(); if (r.right > innerWidth - 8) { m.style.left = 'auto'; m.style.right = '0'; } var f = m.querySelector('a'); if (f) f.focus(); } });
+        m.addEventListener('keydown', function (e) { var it = Array.prototype.slice.call(m.querySelectorAll('a')), i = it.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); it[(i + 1) % it.length].focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); it[(i - 1 + it.length) % it.length].focus(); } });
+      }
     });
   }
+  function closeMenus() { document.querySelectorAll('.dlmenu').forEach(function (m) { m.hidden = true; var b = m.parentNode.querySelector('button'); if (b) b.setAttribute('aria-expanded', 'false'); }); }
+  document.addEventListener('click', function (e) { if (!e.target.closest('.dl')) closeMenus(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var open = document.querySelector('.dlmenu:not([hidden])'); closeMenus(); if (open) open.parentNode.querySelector('button').focus(); } });
   function applyLang() {
     document.documentElement.lang = lang;
     document.documentElement.dir = I18N[lang] && I18N[lang]._rtl ? 'rtl' : 'ltr';

@@ -10,6 +10,7 @@ window.CRB_APPS_I18N = {
     dark: 'Dark mode', light: 'Light mode',
     intro: 'Apps by CRB — download them and run them on your own computer. More coming soon.',
     open: 'Open', github: 'GitHub', made: 'Made by CRB with Claude.', source: 'Source',
+    download: 'Download', dlChoose: 'Choose a download', dlWinSetup: 'Windows (installer)', dlWinPortable: 'Windows (portable, no install)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
     crbhubD: 'A privacy & security toolkit: 37 tools in one hardened desktop app. Everything runs locally.',
     crbpdfD: '124 PDF tools — merge, split, compress, convert, edit, sign, protect and more. Runs on your device: PC, Android, iPhone, iPad.' },
 
@@ -19,6 +20,7 @@ window.CRB_APPS_I18N = {
     dark: 'Dunkelmodus', light: 'Hellmodus',
     intro: 'Apps von CRB — herunterladen und auf dem eigenen Computer ausführen. Weitere folgen bald.',
     open: 'Öffnen', github: 'GitHub', made: 'Gemacht von CRB mit Claude.', source: 'Quelle',
+    download: 'Herunterladen', dlChoose: 'Download wählen', dlWinSetup: 'Windows (Installer)', dlWinPortable: 'Windows (portabel, ohne Installation)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (ZIP)',
     crbhubD: 'Ein Werkzeugkasten für Privatsphäre und Sicherheit: 37 Werkzeuge in einer abgesicherten Desktop-App. Alles läuft lokal.',
     crbpdfD: '124 PDF-Werkzeuge – zusammenfügen, teilen, komprimieren, umwandeln, bearbeiten, unterschreiben, schützen und mehr. Läuft auf deinem Gerät: PC, Android, iPhone, iPad.' },
 
@@ -28,6 +30,7 @@ window.CRB_APPS_I18N = {
     dark: 'Koyu mod', light: 'Açık mod',
     intro: 'CRB uygulamaları — indir ve kendi bilgisayarında çalıştır. Yakında daha fazlası.',
     open: 'Aç', github: 'GitHub', made: 'CRB tarafından Claude ile yapıldı.', source: 'Kaynak',
+    download: 'İndir', dlChoose: 'İndirme seç', dlWinSetup: 'Windows (kurulum)', dlWinPortable: 'Windows (taşınabilir, kurulumsuz)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
     crbhubD: 'Bir gizlilik ve güvenlik araç kutusu: güçlendirilmiş tek bir masaüstü uygulamasında 37 araç. Her şey yerel çalışır.',
     crbpdfD: '124 PDF aracı — birleştir, böl, sıkıştır, dönüştür, düzenle, imzala, koru ve daha fazlası. Cihazında çalışır: PC, Android, iPhone, iPad.' },
 
@@ -37,6 +40,7 @@ window.CRB_APPS_I18N = {
     dark: 'Modo oscuro', light: 'Modo claro',
     intro: 'Apps de CRB — descárgalas y ejecútalas en tu propio ordenador. Pronto habrá más.',
     open: 'Abrir', github: 'GitHub', made: 'Hecho por CRB con Claude.', source: 'Código',
+    download: 'Descargar', dlChoose: 'Elige una descarga', dlWinSetup: 'Windows (instalador)', dlWinPortable: 'Windows (portátil, sin instalar)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
     crbhubD: 'Una caja de herramientas de privacidad y seguridad: 37 herramientas en una app de escritorio reforzada. Todo se ejecuta en local.',
     crbpdfD: '124 herramientas PDF: unir, dividir, comprimir, convertir, editar, firmar, proteger y más. Funciona en tu dispositivo: PC, Android, iPhone, iPad.' },
 
@@ -46,6 +50,7 @@ window.CRB_APPS_I18N = {
     dark: 'Mode sombre', light: 'Mode clair',
     intro: 'Applications de CRB — téléchargez-les et lancez-les sur votre propre ordinateur. D’autres à venir.',
     open: 'Ouvrir', github: 'GitHub', made: 'Fait par CRB avec Claude.', source: 'Source',
+    download: 'Télécharger', dlChoose: 'Choisir un téléchargement', dlWinSetup: 'Windows (installateur)', dlWinPortable: 'Windows (portable, sans installation)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
     crbhubD: 'Une boîte à outils de confidentialité et de sécurité : 37 outils dans une application de bureau renforcée. Tout fonctionne en local.',
     crbpdfD: '124 outils PDF : fusionner, diviser, compresser, convertir, modifier, signer, protéger et plus. Fonctionne sur votre appareil : PC, Android, iPhone, iPad.' },
 
@@ -57,8 +62,10 @@ window.CRB_APPS_I18N = {
 
 /* The apps shown on the hub. Add a new one here (and a description key above). */
 window.CRB_APPS = [
-  { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows' },
-  { id: 'crbpdf', name: 'CrbPDF', tag: 'crbpdfD', url: '/apps/crbpdf/', repo: 'https://github.com/brknue/apps/tree/main/crbpdf', plat: 'Web · Windows · Android · iPhone/iPad' }
+  { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows',
+    downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/crbhub/releases/download/v1.0.0/CrbHub-Windows.zip' }] },
+  { id: 'crbpdf', name: 'CrbPDF', tag: 'crbpdfD', url: '/apps/crbpdf/', repo: 'https://github.com/brknue/apps/tree/main/crbpdf', plat: 'Web · Windows · Android · iPhone/iPad',
+    downloads: [{ k: 'dlWinSetup', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Setup-1.0.0.exe' }, { k: 'dlWinPortable', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Portable-1.0.0.exe' }, { k: 'dlAndroid', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Android-1.0.0.apk' }] }
 ];
 
 window.CRB_APPS_MORE_LANGS = [
