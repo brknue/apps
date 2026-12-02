@@ -1,0 +1,93 @@
+name: CrbPDF – build PC & Android apps
+
+on:
+  push:
+    tags: ['crbpdf-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: crbpdf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crbpdf/package-lock.json
+      - run: npm ci
+      - run: npm run dist:win
+      - name: Self-test the packaged app
+        shell: bash
+        run: CRB_SMOKE=1 ./release/win-unpacked/CrbPDF.exe | grep -a "SMOKE tools=124"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            crbpdf/release/*.exe
+            crbpdf/dist/CrbPDF.html
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crbpdf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crbpdf/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: node build.js
+      - run: npx cap add android
+      - run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#111111' --iconBackgroundColorDark '#111111' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#0b0b0b'
+      - run: npx cap sync android
+      - name: Build APK
+        working-directory: crbpdf/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - run: |
+          mkdir -p out
+          VER=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/CrbPDF-Android-$VER.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: crbpdf/out/*.apk
+
+  release:
+    needs: [windows, android]
+    if: startsWith(github.ref, 'refs/tags/crbpdf-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          merge-multiple: true
+      - run: find art -type f | sort
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: CrbPDF ${{ github.ref_name }}
+          body: |
+            **CrbPDF** — 124 free PDF tools that run entirely on your device. No uploads, no AI, no account.
+
+            - **Windows:** `CrbPDF-Setup-*.exe` (installer) or `CrbPDF-Portable-*.exe` (no install needed). Windows may show a SmartScreen warning because the app is not code-signed: click *More info → Run anyway*.
+            - **Android:** `CrbPDF-Android-*.apk` — open it on your phone and allow “install unknown apps” for your browser/file manager.
+            - **Web / iPhone / iPad:** open https://brknue.github.io/apps/crbpdf/ (or `CrbPDF.html`) in Safari and use *Share → Add to Home Screen*.
+          files: |
+            art/**/*.exe
+            art/**/*.apk
+            art/**/CrbPDF.html
