@@ -1,0 +1,8 @@
+node_modules/
+release/
+android/
+www/
+dist/
+electron/app.html
+test/_app.js
+test/*.pdf

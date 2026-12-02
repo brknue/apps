@@ -10,7 +10,8 @@ window.CRB_APPS_I18N = {
     dark: 'Dark mode', light: 'Light mode',
     intro: 'Apps by CRB — download them and run them on your own computer. More coming soon.',
     open: 'Open', github: 'GitHub', made: 'Made by CRB with Claude.', source: 'Source',
-    crbhubD: 'A privacy & security toolkit: 37 tools in one hardened desktop app. Everything runs locally.' },
+    crbhubD: 'A privacy & security toolkit: 37 tools in one hardened desktop app. Everything runs locally.',
+    crbpdfD: '124 PDF tools — merge, split, compress, convert, edit, sign, protect and more. Runs on your device: PC, Android, iPhone, iPad.' },
 
   de: { _n: 'Deutsch', language: 'Sprache', more: 'Weitere Sprachen (Google Übersetzer)…',
     moreNote: 'Das öffnet die Seite über Google Übersetzer, Google sieht also diese Seite. Weiter?',
@@ -18,7 +19,8 @@ window.CRB_APPS_I18N = {
     dark: 'Dunkelmodus', light: 'Hellmodus',
     intro: 'Apps von CRB — herunterladen und auf dem eigenen Computer ausführen. Weitere folgen bald.',
     open: 'Öffnen', github: 'GitHub', made: 'Gemacht von CRB mit Claude.', source: 'Quelle',
-    crbhubD: 'Ein Werkzeugkasten für Privatsphäre und Sicherheit: 37 Werkzeuge in einer abgesicherten Desktop-App. Alles läuft lokal.' },
+    crbhubD: 'Ein Werkzeugkasten für Privatsphäre und Sicherheit: 37 Werkzeuge in einer abgesicherten Desktop-App. Alles läuft lokal.',
+    crbpdfD: '124 PDF-Werkzeuge – zusammenfügen, teilen, komprimieren, umwandeln, bearbeiten, unterschreiben, schützen und mehr. Läuft auf deinem Gerät: PC, Android, iPhone, iPad.' },
 
   tr: { _n: 'Türkçe', language: 'Dil', more: 'Daha fazla dil (Google Çeviri)…',
     moreNote: 'Bu, sayfayı Google Çeviri üzerinden açar; Google bu sayfayı görür. Devam edilsin mi?',
@@ -26,7 +28,8 @@ window.CRB_APPS_I18N = {
     dark: 'Koyu mod', light: 'Açık mod',
     intro: 'CRB uygulamaları — indir ve kendi bilgisayarında çalıştır. Yakında daha fazlası.',
     open: 'Aç', github: 'GitHub', made: 'CRB tarafından Claude ile yapıldı.', source: 'Kaynak',
-    crbhubD: 'Bir gizlilik ve güvenlik araç kutusu: güçlendirilmiş tek bir masaüstü uygulamasında 37 araç. Her şey yerel çalışır.' },
+    crbhubD: 'Bir gizlilik ve güvenlik araç kutusu: güçlendirilmiş tek bir masaüstü uygulamasında 37 araç. Her şey yerel çalışır.',
+    crbpdfD: '124 PDF aracı — birleştir, böl, sıkıştır, dönüştür, düzenle, imzala, koru ve daha fazlası. Cihazında çalışır: PC, Android, iPhone, iPad.' },
 
   es: { _n: 'Español', language: 'Idioma', more: 'Más idiomas (Google Translate)…',
     moreNote: 'Esto abre la página a través de Google Translate, así que Google verá esta página. ¿Continuar?',
@@ -34,7 +37,8 @@ window.CRB_APPS_I18N = {
     dark: 'Modo oscuro', light: 'Modo claro',
     intro: 'Apps de CRB — descárgalas y ejecútalas en tu propio ordenador. Pronto habrá más.',
     open: 'Abrir', github: 'GitHub', made: 'Hecho por CRB con Claude.', source: 'Código',
-    crbhubD: 'Una caja de herramientas de privacidad y seguridad: 37 herramientas en una app de escritorio reforzada. Todo se ejecuta en local.' },
+    crbhubD: 'Una caja de herramientas de privacidad y seguridad: 37 herramientas en una app de escritorio reforzada. Todo se ejecuta en local.',
+    crbpdfD: '124 herramientas PDF: unir, dividir, comprimir, convertir, editar, firmar, proteger y más. Funciona en tu dispositivo: PC, Android, iPhone, iPad.' },
 
   fr: { _n: 'Français', language: 'Langue', more: 'Plus de langues (Google Traduction)…',
     moreNote: 'Cela ouvre la page via Google Traduction : Google verra cette page. Continuer ?',
@@ -42,7 +46,8 @@ window.CRB_APPS_I18N = {
     dark: 'Mode sombre', light: 'Mode clair',
     intro: 'Applications de CRB — téléchargez-les et lancez-les sur votre propre ordinateur. D’autres à venir.',
     open: 'Ouvrir', github: 'GitHub', made: 'Fait par CRB avec Claude.', source: 'Source',
-    crbhubD: 'Une boîte à outils de confidentialité et de sécurité : 37 outils dans une application de bureau renforcée. Tout fonctionne en local.' },
+    crbhubD: 'Une boîte à outils de confidentialité et de sécurité : 37 outils dans une application de bureau renforcée. Tout fonctionne en local.',
+    crbpdfD: '124 outils PDF : fusionner, diviser, compresser, convertir, modifier, signer, protéger et plus. Fonctionne sur votre appareil : PC, Android, iPhone, iPad.' },
 
   it: { _n: 'Italiano' }, pt: { _n: 'Português' }, nl: { _n: 'Nederlands' }, pl: { _n: 'Polski' },
   ru: { _n: 'Русский' }, uk: { _n: 'Українська' }, ar: { _n: 'العربية', _rtl: true }, fa: { _n: 'فارسی', _rtl: true },
@@ -52,7 +57,8 @@ window.CRB_APPS_I18N = {
 
 /* The apps shown on the hub. Add a new one here (and a description key above). */
 window.CRB_APPS = [
-  { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows' }
+  { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows' },
+  { id: 'crbpdf', name: 'CrbPDF', tag: 'crbpdfD', url: '/apps/crbpdf/', repo: 'https://github.com/brknue/apps/tree/main/crbpdf', plat: 'Web · Windows · Android · iPhone/iPad' }
 ];
 
 window.CRB_APPS_MORE_LANGS = [

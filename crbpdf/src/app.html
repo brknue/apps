@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; worker-src blob:; connect-src blob: data:; media-src blob: data:; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="CrbPDF: 124 free PDF tools that run entirely on your own device. No uploads, no AI, no account.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" id="themeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CrbPDF">
+<title>CrbPDF</title>
+<link rel="icon" href="%%ICON_DATA%%">
+<link rel="apple-touch-icon" href="%%ICON_DATA%%">
+<script>
+(function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<style>%%CSS%%</style>
+</head>
+<body>
+<div id="app"><div class="boot">CrbPDF is loading…</div></div>
+<noscript><p style="padding:16px">CrbPDF needs JavaScript turned on. Everything runs on your device; nothing is uploaded.</p></noscript>
+<script>%%LIB_PDFLIB%%</script>
+<script>%%LIB_FONTKIT%%</script>
+<script>%%LIB_JSZIP%%</script>
+<script type="text/plain" id="lib-pdfjs">%%LIB_PDFJS%%</script>
+<script type="text/plain" id="lib-pdfjs-worker">%%LIB_PDFJS_WORKER%%</script>
+<script>%%FONTS%%</script>
+<script>window.CRB_VERSION = '%%VERSION%%';
+%%APP%%</script>
+</body>
+</html>
