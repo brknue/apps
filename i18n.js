@@ -62,8 +62,8 @@ window.CRB_APPS_I18N = {
 
 /* The apps shown on the hub. Add a new one here (and a description key above). */
 window.CRB_APPS = [
-  { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows',
-    downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/crbhub/releases/download/v1.0.0/CrbHub-Windows.zip' }] },
+  { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/apps/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows',
+    downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/crbhub/releases/latest/download/CrbHub-Windows.zip' }] },
   { id: 'crbpdf', name: 'CrbPDF', tag: 'crbpdfD', url: '/apps/crbpdf/', repo: 'https://github.com/brknue/apps/tree/main/crbpdf', plat: 'Web · Windows · Android · iPhone/iPad',
     downloads: [{ k: 'dlWinSetup', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Setup-1.0.0.exe' }, { k: 'dlWinPortable', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Portable-1.0.0.exe' }, { k: 'dlAndroid', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Android-1.0.0.apk' }] }
 ];
