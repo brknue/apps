@@ -53,7 +53,7 @@ footer{color:#8a8a8a;font-size:13px;padding:30px 0 8px;display:flex;gap:14px;fle
       <h1>Crimson</h1>
       <p class="tag">An eye made of letters follows your mouse. Click the iris: you fall into the pupil, an orange light comes up and the menu appears.</p>
       <div class="actions">
-        <a class="primary" href="https://github.com/brknue/apps/releases/download/crimson-v1.4.0/Crimson-Windows-1.4.0.zip">Download for Windows</a>
+        <a class="primary" href="https://github.com/brknue/apps/releases/download/crimson-v1.5.0/Crimson-Windows-1.5.0.zip">Download for Windows</a>
         <a href="renderer/">Try it in the browser</a>
         <a href="https://github.com/brknue/apps/tree/main/crimson" rel="noopener">GitHub</a>
       </div>
@@ -71,7 +71,7 @@ footer{color:#8a8a8a;font-size:13px;padding:30px 0 8px;display:flex;gap:14px;fle
 
     <h2>Install with a desktop shortcut</h2>
     <p class="plat">Paste into PowerShell (Windows key → type PowerShell → Enter). It downloads the release from GitHub into your user folder and puts Crimson on your desktop — no admin needed.</p>
-    <pre>$v='1.4.0'; $d="$env:LOCALAPPDATA\Programs\Crimson"; $z="$env:TEMP\Crimson.zip"
+    <pre>$v='1.5.0'; $d="$env:LOCALAPPDATA\Programs\Crimson"; $z="$env:TEMP\Crimson.zip"
 Invoke-WebRequest "https://github.com/brknue/apps/releases/download/crimson-v$v/Crimson-Windows-$v.zip" -OutFile $z
 Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; Expand-Archive $z $d -Force; Remove-Item $z
 $s=(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\Crimson.lnk")
