@@ -55,7 +55,7 @@
     view.width = Math.round(W * dpr); view.height = Math.round(H * dpr);
     view.style.width = W + 'px'; view.style.height = H + 'px';
     // cell size: ~150 columns, but never more than ~11000 letters per frame (big screens, iPads)
-    cw = Math.max(5, Math.min(12, Math.max(W / 150, Math.sqrt(W * H / (1.62 * 11000)))));
+    cw = Math.max(5, Math.min(24, Math.max(W / 150, Math.sqrt(W * H / (1.62 * 11000)))));
     ch = cw * 1.62;
     cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
     small.width = cols; small.height = rows;

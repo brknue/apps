@@ -65,7 +65,8 @@ dd{margin:0;text-align:right}
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
 var tip = 10;
-function num(s) { var v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isFinite(v) && v >= 0 ? v : 0; }
+function num(s) { var v = parseFloat(String(s).replace(/\s/g, '').replace(/[.,](?=.*[.,])/g, '').replace(',', '.')); return isFinite(v) && v >= 0 ? v : 0; }
+console.assert(num('1.234,50') === 1234.5 && num('1,234.50') === 1234.5 && num('99,9') === 99.9, 'num');
 // works in cents so 0.1 + 0.2 never shows up
 function split(billCents, tipPct, people, roundUp) {
   var tipC = Math.round(billCents * tipPct / 100), total = billCents + tipC;
