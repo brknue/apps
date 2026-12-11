@@ -37,4 +37,32 @@ const ps1 = fs.readFileSync(path.join(__dirname, '..', 'optimizer', 'CRB-Optimiz
 ok(/\(Split-Path \$full -Leaf\) -ne 'Temp'/.test(ps1), 'temp cleaner refuses non-Temp folders');
 ok(!/Remove-Item[^\n]*-Recurse/.test(ps1), 'no recursive deletes');
 
+// Menu data vs. the tools the main process knows: every button must map to a script, and back.
+global.window = {};
+require('../renderer/data.js');
+const D = global.window.CRB_DATA;
+const tools = require('../src/tools');
+const TOOLS = tools._test.TOOLS;
+ok(D.tools.length === 20 && Object.keys(TOOLS).length === 20, '20 tools');
+for (const t of D.tools) {
+  ok(TOOLS[t.id], 'tool exists: ' + t.id);
+  const choices = (t.choices || [['run']]).map((c) => c[0]).sort();
+  assert.deepStrictEqual(choices, Object.keys(TOOLS[t.id]).sort(), 'choices of ' + t.id); n++;
+  ok(['Clean', 'Check', 'Tweak', 'Fix'].includes(t.group), 'group of ' + t.id);
+}
+assert.throws(() => tools._test.script('wifi', 'constructor')); n++;
+assert.throws(() => tools._test.script('__proto__', 'run')); n++;
+assert.throws(() => tools._test.script('rm', 'run')); n++;
+for (const id in TOOLS) for (const c in TOOLS[id]) {
+  ok(!/Remove-Item[^\n]*-Recurse/.test(TOOLS[id][c]), 'no recursive delete in ' + id);
+  ok(!/Format-Volume|Clear-Disk|Remove-Partition|bcdedit|vssadmin/i.test(TOOLS[id][c]), 'nothing destructive in ' + id);
+}
+// Every link in the menus must pass the allow-list (otherwise the click silently does nothing).
+const urls = [
+  ...D.apps.map((a) => a.url), ...D.homepages.map((h) => h.url),
+  ...D.research.papers.flatMap((p) => [p.p, p.e]), ...D.research.tools.map((x) => x.url), ...D.research.explore.map((x) => x.url),
+];
+for (const u of urls) ok(links.isAllowed(u), 'allowed link: ' + u);
+ok(D.research.explore.length === 8, '8 explore entries');
+
 console.log('ok', n, 'checks');

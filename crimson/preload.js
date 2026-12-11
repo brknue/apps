@@ -13,4 +13,5 @@ contextBridge.exposeInMainWorld('crb', {
   processes: { list: call('proc:list'), end: call('proc:end') },
   usb: { list: call('usb:list'), copy: call('usb:copy') },
   windowsReset: call('win:reset'),
+  tools: { run: call('tool:run') },
 });

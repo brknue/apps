@@ -4,18 +4,18 @@ A Windows app (Android later). It opens on a big eye drawn in coloured letters t
 
 | Menu | Inside |
 |---|---|
-| **Processes** | **Optimize this PC** (pick: temp files older than a day, thumbnail cache, DNS cache, recycle bin, Windows Disk Cleanup) · **Optimizer on USB stick** (pick a stick, Crimson copies a `CRB-Optimizer` folder there; on any PC double-click `Start-Optimizer.bat`) · **Running processes** (biggest 40, end one; core Windows processes are protected) · **PC report** (Windows, CPU, memory, disks, startup apps) · **Reset Windows** (opens Windows' own *Reset this PC*) |
-| **Apps** | CrbHub and CrbPDF (started if installed, otherwise their download page), CrbG games, Learning, Rookstorm, DIYLab, Pixel Studio, Trailplan, Daily, Fuel Check, Anatomy 3D, Physica |
-| **Research** | the 14 papers from [brknue/research](https://github.com/brknue/research), each as *paper* or *easy explained*, plus Plain Wiki and Know |
-| **Homepage** | plain, Learning, Games, Research, Websites, GitHub |
+| **Processes** | 25 tools in four groups. **Clean:** Optimize this PC (temp files, thumbnail cache, DNS cache, recycle bin, Disk Cleanup) · Optimizer on USB stick · clear recent files list · clear clipboard. **Check:** PC report · running processes (end one; core Windows processes are protected) · battery health · network · internet speed · saved Wi-Fi · disk health · installed programs · biggest files · folder sizes · uptime and updates · security status. **Tweak** (each has an undo): power plan · dark/light mode · visual effects · file extensions · Game Mode · shutdown timer. **Fix:** restart Explorer · repair Windows files (sfc + DISM, asks for admin) · Reset Windows (opens Windows' own *Reset this PC*) |
+| **Apps** | 31 entries in groups: Desktop (CrbHub and CrbPDF, started if installed), Quick tools (Units, Passwords, Timer, Notes, Split, Typing — in this repo), Play and learn, Science, Electronics, Everyday |
+| **Research** | the 14 papers from [brknue/research](https://github.com/brknue/research), each as *paper* or *easy explained*; tools (Plain Wiki, Know); Explore (Seltene Erden, Genetik verstehen, periodic table, night sky, brain, heart, organs, countries) |
+| **Homepage** | every CRB site (plain, Learning, Games, Research, Websites, Apps, Crimson, CrbHub) and the GitHub repositories |
 
-Clicking a menu entry pushes the others back and opens its sub menu; the small arrow (◀) next to it, or <kbd>Esc</kbd>, closes it. <kbd>Esc</kbd> on the main menu goes back to the eye. <kbd>F11</kbd> toggles full screen.
+Clicking a menu entry pushes the others back and opens its sub menu; the small arrow (◀) next to it, or <kbd>Esc</kbd>, closes it. <kbd>Esc</kbd> on the main menu goes back to the eye. <kbd>Enter</kbd> on the eye opens the menu; the arrow keys move through it. <kbd>F11</kbd> toggles full screen.
 
 ## Get the app
 
 - **Download:** [Crimson-Windows-1.0.0.zip](https://github.com/brknue/apps/releases/download/crimson-v1.0.0/Crimson-Windows-1.0.0.zip) — unzip anywhere, start `Crimson.exe` (Windows may warn once because the app isn't signed: *More info → Run anyway*).
 - **Install with a desktop shortcut:** the PowerShell lines on https://brknue.github.io/apps/crimson/ download it into `%LOCALAPPDATA%\Programs\Crimson` and put Crimson on your desktop.
-- **Try it in the browser:** https://brknue.github.io/apps/crimson/renderer/ (only the links work there).
+- **Use it in the browser** (phone, tablet, PC): https://brknue.github.io/apps/crimson/renderer/ — every CRB site has a *Crimson* button. Menus and links work there; the PC tools need the Windows app.
 - **New version:** bump `version` in `package.json` and push a tag `crimson-vX.Y.Z`; `.github/workflows/crimson.yml` builds it on Windows and attaches the zip to a release.
 
 Build it yourself:
@@ -41,7 +41,7 @@ npm run package     # dist/Crimson-win32-x64/Crimson.exe
 - `renderer/eye.js` — the eye: painted on a hidden canvas each frame, then drawn as one coloured character per cell
 - `renderer/menu.js`, `style.css` — the black screen, the orange light and the menus
 - `renderer/data.js` — what Apps / Research / Homepage list
-- `main.js`, `preload.js`, `src/` — the window and the Windows actions
+- `main.js`, `preload.js`, `src/` — the window and the Windows actions (`src/tools.js`: the 20 extra Processes tools, one fixed PowerShell script per button)
 - `optimizer/` — the stand-alone optimizer that also goes onto USB sticks
 
 ## Android

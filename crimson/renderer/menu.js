@@ -13,6 +13,7 @@
   const subEl = document.getElementById('sub');
   const panelEl = document.getElementById('panel');
   const hint = document.getElementById('hint');
+  if (window.matchMedia('(pointer: coarse)').matches) hint.textContent = 'tap the iris';
   let timers = [];
   let current = null;
 
@@ -52,8 +53,34 @@
   function showError(e) { panelEl.append(el('p', 'err', cleanErr(e))); }
   function needsDesktop(p) {
     if (desktop) return false;
-    p.append(el('p', 'dim', 'This works in the Windows app. Here in the browser only the links work.'));
+    p.append(el('p', 'dim', 'This runs in the Windows app. Here in the browser the menus and links work.'));
+    const bar = el('div', 'bar');
+    bar.append(btn('Get the Windows app', 'act', () => openLink('https://brknue.github.io/apps/crimson/')));
+    p.append(bar);
     return true;
+  }
+
+  // One panel for every tool in data.js: a button per choice, output below.
+  function toolPanel(t) {
+    const p = panel(t.label);
+    p.append(el('p', 'dim', t.note));
+    if (needsDesktop(p)) return;
+    const out = el('div', 'out');
+    const bar = el('div', 'bar');
+    const buttons = [];
+    async function run(choice) {
+      buttons.forEach((b) => { b.disabled = true; });
+      out.textContent = 'Working…';
+      try { out.textContent = (await api.tools.run(t.id, choice)).join('\n') || 'Done.'; }
+      catch (e) { out.textContent = ''; showError(e); }
+      buttons.forEach((b) => { b.disabled = false; });
+    }
+    for (const [choice, label] of t.choices || [['run', 'Run again']]) {
+      const b = btn(label, 'act', () => run(choice));
+      buttons.push(b); bar.append(b);
+    }
+    p.append(bar, out);
+    if (t.auto) run('run');
   }
 
   function optimizerPanel() {
@@ -189,16 +216,22 @@
   }
 
   // ---------- sub menus ----------
+  // Entries with a group get a small heading whenever the group changes.
+  const BUILT_IN = [
+    { group: 'Clean', label: 'Optimize this PC', note: 'temp files, caches, recycle bin', open: optimizerPanel },
+    { group: 'Clean', label: 'Optimizer on USB stick', note: 'pick a stick, put it on there', open: usbPanel },
+    { group: 'Check', label: 'PC report', note: 'Windows, disks, startup apps', open: reportPanel },
+    { group: 'Check', label: 'Running processes', note: 'see and end what uses memory', open: processPanel },
+    { group: 'Fix', label: 'Reset Windows', note: 'wipe the PC with Windows’ own reset', open: resetPanel },
+  ];
+  const GROUPS = ['Clean', 'Check', 'Tweak', 'Fix'];
   const SUBS = {
-    Processes: () => [
-      { label: 'Optimize this PC', note: 'temp files, caches, recycle bin', open: optimizerPanel },
-      { label: 'Optimizer on USB stick', note: 'pick a stick, put it on there', open: usbPanel },
-      { label: 'Running processes', note: 'see and end what uses memory', open: processPanel },
-      { label: 'PC report', note: 'Windows, disks, startup apps', open: reportPanel },
-      { label: 'Reset Windows', note: 'wipe the PC with Windows’ own reset', open: resetPanel },
-    ],
+    Processes: () => {
+      const all = BUILT_IN.concat(D.tools.map((t) => ({ group: t.group, label: t.label, note: t.note, open: () => toolPanel(t) })));
+      return GROUPS.flatMap((g) => all.filter((x) => x.group === g));
+    },
     Apps: () => D.apps.map((a) => ({
-      label: a.name, note: a.note,
+      group: a.group, label: a.name, note: a.note,
       run: async () => {
         if (a.launch && desktop) {
           try {
@@ -210,11 +243,13 @@
       },
     })),
     Research: () => [
-      ...D.research.papers.map((x) => ({ label: x.t, note: x.s, links: [['paper', x.p], ['easy explained', x.e]] })),
-      ...D.research.tools.map((x, i) => ({ label: x.name, note: x.note, run: () => openLink(x.url), gap: i === 0 })),
+      ...D.research.papers.map((x) => ({ group: 'Papers', label: x.t, note: x.s, links: [['paper', x.p], ['easy explained', x.e]] })),
+      ...D.research.tools.map((x) => ({ group: 'Tools', label: x.name, note: x.note, run: () => openLink(x.url) })),
+      ...D.research.explore.map((x) => ({ group: 'Explore', label: x.name, note: x.note, run: () => openLink(x.url) })),
     ],
-    Homepage: () => D.homepages.map((h) => ({ label: h.name, note: h.note, run: () => openLink(h.url) })),
+    Homepage: () => D.homepages.map((h) => ({ group: h.group, label: h.name, note: h.note, run: () => openLink(h.url) })),
   };
+  const narrow = window.matchMedia('(max-width: 760px)');
 
   function openSub(name, itemEl) {
     if (current === name) return closeSub();
@@ -224,12 +259,25 @@
       it.classList.toggle('pushed', it !== itemEl);
     }
     subEl.replaceChildren(); panel(null);
+    let group = null;
     SUBS[name]().forEach((s, i) => {
-      const w = el('div', 'sub-item' + (s.gap ? ' gap' : ''));
-      w.style.animationDelay = (120 + i * 55) + 'ms';
+      // the cascade stops after ~12 entries so long lists don't take seconds to appear
+      const delay = (120 + Math.min(i, 12) * 45) + 'ms';
+      if (s.group && s.group !== group) {
+        group = s.group;
+        const h = el('div', 'sub-head sub-item', group);
+        h.style.animationDelay = delay;
+        subEl.append(h);
+      }
+      const w = el('div', 'sub-item');
+      w.style.animationDelay = delay;
       const b = btn(s.label, null, () => {
         for (const o of subEl.querySelectorAll('button.on')) o.classList.remove('on');
-        if (s.open) { b.classList.add('on'); s.open(); }
+        if (s.open) {
+          b.classList.add('on'); s.open();
+          // phones: the panel sits below the list, bring it into view
+          if (narrow.matches) panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
         else if (s.run) s.run();
         else if (s.links) openLink(s.links[0][1]);
       });
@@ -290,8 +338,20 @@
 
   document.addEventListener('eye:zoom', () => { clearTimers(); hint.classList.remove('show'); });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || stage.hidden) return;
-    if (current) closeSub(); else backToEye();
+    if (stage.hidden) return;
+    if (e.key === 'Escape') { if (current) closeSub(); else backToEye(); return; }
+    // Arrows: up/down within a column, right into the sub menu, left back to the main menu.
+    const f = document.activeElement;
+    const col = f && f.closest && f.closest('#main, #sub');
+    if (!col) return;
+    const list = col.id === 'main' ? [...mainEl.querySelectorAll('.item:not(.pushed) .label')] : [...subEl.querySelectorAll('.sub-item > button')];
+    const i = list.indexOf(f);
+    let next = null;
+    if (e.key === 'ArrowDown') next = list[i + 1] || list[0];
+    else if (e.key === 'ArrowUp') next = list[i - 1] || list[list.length - 1];
+    else if (e.key === 'ArrowRight' && col.id === 'main') next = subEl.querySelector('.sub-item > button');
+    else if (e.key === 'ArrowLeft' && col.id === 'sub') next = mainEl.querySelector('.item.active .label');
+    if (next) { e.preventDefault(); next.focus(); }
   });
 
   startEye();

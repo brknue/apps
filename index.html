@@ -69,6 +69,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
       <a class="navbtn" href="/learning/" data-t="learning">Learning</a>
       <a class="navbtn" href="/research/" data-t="research">Research</a>
       <a class="navbtn" href="/games/" data-t="games">Games</a>
+      <a class="navbtn" href="/apps/crimson/renderer/" title="Crimson in your browser">Crimson</a>
       <label class="vh" for="lang" data-t="language">Language</label>
       <select id="lang"></select>
       <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
@@ -125,7 +126,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
       li.innerHTML =
         '<div class="top">' +
           '<img class="ico" src="' + esc(a.url) + 'icon.svg" alt="" width="44" height="44" onerror="this.style.display=\'none\'">' +
-          '<div><h2>' + esc(a.name) + '</h2>' + (a.plat ? '<div class="plat">' + esc(a.plat) + '</div>' : '') + '</div>' +
+          '<div><h2>' + esc(a.name) + '</h2>' + ((a.plat || a.platKey) ? '<div class="plat">' + esc(a.plat || t(a.platKey)) + '</div>' : '') + '</div>' +
         '</div>' +
         '<p>' + esc(t(a.tag)) + '</p>' +
         '<div class="row">' +

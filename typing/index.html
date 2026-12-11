@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Typing — test your typing speed in words per minute and your accuracy. Works with a keyboard or a phone keyboard, offline.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Typing — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=1">
+<style>
+#text{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:clamp(18px,4.4vw,24px);line-height:1.6;margin:0 0 12px;word-break:break-word;cursor:text}
+#text span.ok{color:var(--mut)}
+#text span.bad{color:#fff;background:#c0392b;border-radius:2px}
+#text span.cur{box-shadow:inset 0 -3px var(--accent)}
+#inp{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;min-height:90px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stats b{display:block;font-size:28px;font-weight:400}
+.stats span{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Typing</h1>
+    <p class="intro">Type the text below. The clock starts with your first key; mistakes turn red.</p>
+    <div class="card">
+      <p id="text" aria-hidden="true"></p>
+      <p class="vh" id="plain"></p>
+      <label for="inp" class="vh">Type the text here</label>
+      <textarea id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Start typing…"></textarea>
+      <div class="btns" style="margin-top:10px"><button class="btn primary" id="next" type="button">New text</button><button class="btn" id="restart" type="button">Restart</button></div>
+    </div>
+    <div class="card stats" aria-live="polite">
+      <div><b id="wpm">0</b><span>words per minute</span></div>
+      <div><b id="acc">100 %</b><span>accuracy</span></div>
+      <div><b id="time">0 s</b><span>time</span></div>
+      <div><b id="best">—</b><span>your best</span></div>
+    </div>
+    <p class="mut" id="msg" aria-live="polite"></p>
+  </main>
+  <footer><span>Typing</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=1"></script>
+<script>
+'use strict';
+var TEXTS = [
+  'The quick brown fox jumps over the lazy dog while the farmer counts his sheep.',
+  'A small step every day adds up to a long walk by the end of the year.',
+  'Good tools do one thing well and get out of your way when the work is done.',
+  'Rain on the window makes the room feel warm, quiet and a little bit slower.',
+  'She packed a map, two apples, a torch and a jacket before she left for the hills.',
+  'Practice does not make perfect, but it makes the next try a little easier.',
+  'The train was late, so we sat on the bench and watched the clouds roll by.',
+  'Write the plan on paper first; it is cheaper to change a line than a building.',
+  'Every river starts as a few drops of water running down the side of a hill.',
+  'When the music stopped, everyone looked at the door and waited for the guests.',
+  'Bread, cheese and fresh tomatoes make a simple lunch that tastes like summer.',
+  'Your password should be long, random and different for every site you use.',
+  'The old lighthouse still blinks every night, although no ships pass by anymore.',
+  'He fixed the bike with a spoon, some tape and far more patience than skill.',
+  'A good question is often worth more than a quick answer given without thought.',
+  'Stars that look close together in the sky can be hundreds of years apart in light.',
+  'Leave the campsite cleaner than you found it, and take only photos home.',
+  'Typing fast is nice, but typing without mistakes saves far more time.',
+  'The library opens at nine, so bring your card and a list of what you need.',
+  'Cold coffee, warm socks and an unfinished book make a perfect Sunday morning.'
+];
+var $ = function (id) { return document.getElementById(id); };
+var target = '', spans = [], t0 = 0, timer = 0, done = false, last = -1, keys = 0, errors = 0;
+var best = 0; try { best = +localStorage.getItem('crb.typing.best') || 0; } catch (e) {}
+
+// words per minute: 5 characters = 1 word, only correct characters count
+// accuracy: share of all typed keys that were right, so a fixed mistake still counts
+function score(typed, tgt, ms, keys, errors) {
+  var ok = 0; for (var i = 0; i < typed.length; i++) if (typed[i] === tgt[i]) ok++;
+  return { wpm: ms > 0 ? Math.round(ok / 5 / (ms / 60000)) : 0, acc: keys ? Math.round(100 * (keys - errors) / keys) : 100 };
+}
+console.assert(score('hello world', 'hello world', 60000, 11, 0).wpm === 2 && score('hello', 'hello', 1000, 5, 1).acc === 80, 'score');
+
+function load(i) {
+  target = TEXTS[i == null ? Math.floor(Math.random() * TEXTS.length) : i];
+  var p = $('text'); p.innerHTML = ''; spans = [];
+  for (var k = 0; k < target.length; k++) { var s = document.createElement('span'); s.textContent = target[k]; spans.push(s); p.appendChild(s); }
+  $('plain').textContent = 'Text to type: ' + target;
+  restart();
+}
+function restart() {
+  clearInterval(timer); t0 = 0; done = false; last = -1; keys = 0; errors = 0;
+  $('inp').value = ''; $('inp').disabled = false; $('msg').textContent = '';
+  spans.forEach(function (s) { s.className = ''; }); if (spans[0]) spans[0].className = 'cur';
+  $('wpm').textContent = '0'; $('acc').textContent = '100 %'; $('time').textContent = '0 s';
+  $('best').textContent = best ? best + ' wpm' : '—';
+}
+function stats() {
+  var ms = t0 ? performance.now() - t0 : 0, r = score($('inp').value, target, ms, keys, errors);
+  $('wpm').textContent = r.wpm; $('acc').textContent = r.acc + ' %'; $('time').textContent = Math.floor(ms / 1000) + ' s';
+  return r;
+}
+$('inp').addEventListener('input', function () {
+  if (done) return;
+  var v = this.value;
+  if (!t0 && v.length) { t0 = performance.now(); timer = setInterval(stats, 500); }
+  // every newly typed key counts towards accuracy
+  for (var k = Math.max(0, last); k < v.length; k++) { keys++; if (v[k] !== target[k]) errors++; }
+  // only repaint the letters that can have changed since the last input
+  var from = Math.max(0, Math.min(last, v.length) - 1), to = Math.max(last, v.length) + 1;
+  for (var i = from; i < Math.min(to, spans.length); i++) spans[i].className = i < v.length ? (v[i] === target[i] ? 'ok' : 'bad') : i === v.length ? 'cur' : '';
+  last = v.length;
+  if (v.length >= target.length) {
+    done = true; clearInterval(timer); this.disabled = true;
+    var r = stats();
+    if (r.acc >= 90 && r.wpm > best) { best = r.wpm; try { localStorage.setItem('crb.typing.best', best); } catch (e) {} $('best').textContent = best + ' wpm'; $('msg').textContent = 'New best: ' + r.wpm + ' words per minute!'; }
+    else $('msg').textContent = r.wpm + ' words per minute at ' + r.acc + ' % accuracy.' + (r.acc < 90 ? ' Best scores count from 90 % accuracy.' : '');
+    $('next').focus();
+  }
+});
+$('inp').addEventListener('paste', function (e) { e.preventDefault(); });
+$('text').addEventListener('click', function () { $('inp').focus(); });
+$('next').addEventListener('click', function () { load(); $('inp').focus(); });
+$('restart').addEventListener('click', function () { restart(); $('inp').focus(); });
+load();
+</script>
+</body>
+</html>

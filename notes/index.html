@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Notes — quick notes that save as you type and stay in your browser. Search, export, works offline on phone, tablet and PC.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Notes — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=1">
+<style>
+.wrap{max-width:1000px}
+.layout{display:grid;grid-template-columns:280px 1fr;gap:14px;align-items:start}
+@media (max-width:720px){.layout{grid-template-columns:1fr}}
+#list{list-style:none;margin:10px 0 0;padding:0;max-height:60vh;overflow:auto}
+#list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 6px;cursor:pointer;min-height:48px}
+#list button[aria-current=true]{background:var(--hover);box-shadow:inset 3px 0 var(--accent)}
+#list b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#list small{color:var(--mut)}
+#ed{min-height:52vh;font-size:16px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Notes</h1>
+    <p class="intro">Saves as you type and stays in this browser on this device. Export them as a text file to keep a copy.</p>
+    <div class="layout">
+      <div class="card">
+        <div class="btns"><button class="btn primary" id="new" type="button">New note</button><button class="btn" id="export" type="button">Export all</button></div>
+        <div style="margin-top:10px"><label for="q" class="vh">Search notes</label><input id="q" type="search" placeholder="Search notes"></div>
+        <ul id="list" aria-label="Notes"></ul>
+      </div>
+      <div class="card">
+        <label for="ed" class="vh">Note</label>
+        <textarea id="ed" placeholder="Write here. The first line is the title."></textarea>
+        <div class="bar"><span class="mut" id="state" aria-live="polite"></span><button class="btn" id="del" type="button">Delete note</button></div>
+      </div>
+    </div>
+  </main>
+  <footer><span>Notes</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=1"></script>
+<script>
+'use strict';
+var KEY = 'crb.notes';
+var $ = function (id) { return document.getElementById(id); };
+var notes = [], cur = null, saveTimer = 0;
+try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(notes)) notes = []; } catch (e) { notes = []; }
+function title(n) { var t = n.text.trim().split('\n')[0]; return t ? t.slice(0, 80) : 'Empty note'; }
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(notes)); $('state').textContent = 'Saved'; }
+  catch (e) { $('state').textContent = 'Could not save: this browser\u2019s storage is full or blocked.'; }
+}
+function when(t) { var d = new Date(t); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(); }
+function renderList() {
+  var q = $('q').value.trim().toLowerCase(), ul = $('list'); ul.innerHTML = '';
+  notes.slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (n) {
+    if (q && n.text.toLowerCase().indexOf(q) < 0) return;
+    var li = document.createElement('li'), b = document.createElement('button'), h = document.createElement('b'), s = document.createElement('small');
+    b.type = 'button'; h.textContent = title(n); s.textContent = when(n.t);
+    b.setAttribute('aria-current', String(n === cur));
+    b.append(h, s); b.addEventListener('click', function () { open(n); if (matchMedia('(max-width:720px)').matches) $('ed').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+  if (!ul.children.length) { var li = document.createElement('li'); li.className = 'mut'; li.style.padding = '10px 6px'; li.textContent = q ? 'No note contains that.' : 'No notes yet.'; ul.appendChild(li); }
+}
+function open(n) { cur = n; $('ed').value = n ? n.text : ''; $('ed').disabled = !n; $('del').disabled = !n; $('state').textContent = ''; renderList(); }
+function create() {
+  var n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: '', t: Date.now() };
+  notes.push(n); persist(); open(n); $('ed').focus();
+}
+$('new').addEventListener('click', create);
+$('ed').addEventListener('input', function () {
+  if (!cur) return;
+  cur.text = this.value; cur.t = Date.now(); $('state').textContent = 'Saving…';
+  clearTimeout(saveTimer); saveTimer = setTimeout(function () { persist(); renderList(); }, 300);
+});
+$('del').addEventListener('click', function () {
+  if (!cur || !confirm('Delete “' + title(cur) + '”? This cannot be undone.')) return;
+  notes = notes.filter(function (n) { return n !== cur; }); persist();
+  open(notes.slice().sort(function (a, b) { return b.t - a.t; })[0] || null);
+});
+$('q').addEventListener('input', renderList);
+$('export').addEventListener('click', function () {
+  if (!notes.length) { $('state').textContent = 'Nothing to export.'; return; }
+  var txt = notes.slice().sort(function (a, b) { return b.t - a.t; }).map(function (n) { return '# ' + new Date(n.t).toLocaleString() + '\n' + n.text; }).join('\n\n----------\n\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'notes-' + new Date().toISOString().slice(0, 10) + '.txt'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+});
+// flush a pending save when the page is hidden or closed (phones kill background tabs)
+document.addEventListener('visibilitychange', function () { if (document.hidden && saveTimer) { clearTimeout(saveTimer); persist(); } });
+// another tab changed the notes: reload them
+window.addEventListener('storage', function (e) {
+  if (e.key !== KEY) return;
+  try { notes = JSON.parse(e.newValue || '[]'); } catch (x) { return; }
+  var id = cur && cur.id; open(notes.find(function (n) { return n.id === id; }) || null);
+});
+open(notes.slice().sort(function (a, b) { return b.t - a.t; })[0] || null);
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Split — share a bill and the tip between friends. Rounds so nobody pays a cent too little. Works offline.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Split — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=1">
+<style>
+.tips{display:flex;gap:6px;flex-wrap:wrap}
+.tips button{min-height:44px;min-width:56px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600}
+.tips button[aria-pressed=true]{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:46px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:22px;cursor:pointer}
+.step input{text-align:center;width:80px;flex:none}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:12px 0 0;font-variant-numeric:tabular-nums}
+dd{margin:0;text-align:right}
+.each{font-size:clamp(36px,11vw,60px);font-weight:300;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Split</h1>
+    <p class="intro">Share a bill and the tip. Shares are rounded so the total is always covered.</p>
+    <div class="card">
+      <div class="row">
+        <div><label for="bill">Bill</label><input id="bill" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+        <div><label for="ppl">People</label><div class="step"><button type="button" id="minus" aria-label="One person less">−</button><input id="ppl" type="number" inputmode="numeric" min="1" max="99" value="2"><button type="button" id="plus" aria-label="One person more">+</button></div></div>
+      </div>
+      <div style="margin-top:14px"><label id="tipL">Tip</label><div class="tips" id="tips" role="group" aria-labelledby="tipL"></div></div>
+      <div class="row" style="margin-top:12px"><div><label for="custom">Other tip %</label><input id="custom" type="text" inputmode="decimal" placeholder="e.g. 12.5"></div>
+      <div><label style="display:flex;gap:10px;align-items:center;min-height:46px;color:var(--fg)"><input type="checkbox" id="round"> round each share up to a whole amount</label></div></div>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="mut">Each person pays</div>
+      <div class="each" id="each">0.00</div>
+      <dl>
+        <dt>Bill</dt><dd id="oBill"></dd>
+        <dt>Tip</dt><dd id="oTip"></dd>
+        <dt>Total</dt><dd id="oTotal"></dd>
+        <dt>Collected</dt><dd id="oColl"></dd>
+      </dl>
+      <p class="mut" id="note" style="margin:10px 0 0"></p>
+    </div>
+  </main>
+  <footer><span>Split</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=1"></script>
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var tip = 10;
+function num(s) { var v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isFinite(v) && v >= 0 ? v : 0; }
+// works in cents so 0.1 + 0.2 never shows up
+function split(billCents, tipPct, people, roundUp) {
+  var tipC = Math.round(billCents * tipPct / 100), total = billCents + tipC;
+  var unit = roundUp ? 100 : 1;
+  var each = Math.ceil(total / people / unit) * unit;
+  return { tip: tipC, total: total, each: each, collected: each * people };
+}
+console.assert(JSON.stringify(split(10000, 10, 3, false)) === JSON.stringify({ tip: 1000, total: 11000, each: 3667, collected: 11001 }), 'split');
+console.assert(split(1000, 0, 2, true).each === 500 && split(1001, 0, 2, true).each === 600, 'round');
+var f2 = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var f0 = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+function money(c, whole) { return (whole ? f0 : f2).format(c / 100); }
+function calc() {
+  var people = Math.min(99, Math.max(1, parseInt($('ppl').value, 10) || 1));
+  var pct = $('custom').value.trim() ? num($('custom').value) : tip;
+  var r = split(Math.round(num($('bill').value) * 100), pct, people, $('round').checked);
+  $('each').textContent = money(r.each, $('round').checked);
+  $('oBill').textContent = money(r.total - r.tip); $('oTip').textContent = money(r.tip) + ' (' + pct + ' %)';
+  $('oTotal').textContent = money(r.total); $('oColl').textContent = money(r.collected);
+  var extra = r.collected - r.total;
+  $('note').textContent = extra > 0 ? 'Rounding leaves ' + money(extra) + ' over — add it to the tip or give it back.' : '';
+}
+[0, 5, 10, 15, 20].forEach(function (p) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = p + ' %';
+  b.setAttribute('aria-pressed', String(p === tip));
+  b.addEventListener('click', function () {
+    tip = p; $('custom').value = '';
+    Array.prototype.forEach.call($('tips').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    calc();
+  });
+  $('tips').appendChild(b);
+});
+$('custom').addEventListener('input', function () {
+  var on = !!this.value.trim();
+  Array.prototype.forEach.call($('tips').children, function (x) { x.setAttribute('aria-pressed', String(!on && x.textContent === tip + ' %')); });
+  calc();
+});
+$('minus').addEventListener('click', function () { $('ppl').value = Math.max(1, (parseInt($('ppl').value, 10) || 1) - 1); calc(); });
+$('plus').addEventListener('click', function () { $('ppl').value = Math.min(99, (parseInt($('ppl').value, 10) || 1) + 1); calc(); });
+['bill', 'ppl'].forEach(function (id) { $(id).addEventListener('input', calc); });
+$('round').addEventListener('change', calc);
+calc();
+</script>
+</body>
+</html>

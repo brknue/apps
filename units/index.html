@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Units — convert length, weight, temperature, volume, area, speed, time and data. Works offline on phone, tablet and PC.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Units — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=1">
+<style>
+.result{margin:14px 0 4px}
+#all{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px}
+#all li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;font-variant-numeric:tabular-nums}
+#all li span:last-child{color:var(--mut)}
+#swap{flex:0 0 46px;padding:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Units</h1>
+    <p class="intro">Type a number, pick two units. Every other unit of the same kind is listed below.</p>
+    <div class="tabs" role="tablist" aria-label="Kind of unit" id="kinds"></div>
+    <div class="card">
+      <div class="row">
+        <div><label for="val">Value</label><input id="val" type="text" inputmode="decimal" value="1" autocomplete="off"></div>
+        <div><label for="from">From</label><select id="from"></select></div>
+        <button class="btn" id="swap" type="button" aria-label="Swap units">⇄</button>
+        <div><label for="to">To</label><select id="to"></select></div>
+      </div>
+      <div class="result big" id="out" aria-live="polite"></div>
+      <div class="mut" id="eq"></div>
+    </div>
+    <div class="card"><ul id="all" aria-label="In every unit"></ul></div>
+  </main>
+  <footer><span>Units</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=1"></script>
+<script>
+'use strict';
+// factor = how many base units one unit is (base: metre, kilogram, litre, m², m/s, second, byte)
+var KINDS = {
+  Length: [['mm','millimetre',0.001],['cm','centimetre',0.01],['m','metre',1],['km','kilometre',1000],['in','inch',0.0254],['ft','foot',0.3048],['yd','yard',0.9144],['mi','mile',1609.344],['nmi','nautical mile',1852]],
+  Weight: [['mg','milligram',1e-6],['g','gram',0.001],['kg','kilogram',1],['t','tonne',1000],['oz','ounce',0.028349523125],['lb','pound',0.45359237],['st','stone',6.35029318]],
+  Temperature: [['°C','Celsius'],['°F','Fahrenheit'],['K','Kelvin']],
+  Volume: [['ml','millilitre',0.001],['l','litre',1],['m³','cubic metre',1000],['tsp','teaspoon (US)',0.00492892159375],['tbsp','tablespoon (US)',0.01478676478125],['cup','cup (US)',0.2365882365],['fl oz','fluid ounce (US)',0.0295735295625],['gal','gallon (US)',3.785411784],['gal UK','gallon (UK)',4.54609]],
+  Area: [['cm²','square centimetre',1e-4],['m²','square metre',1],['ha','hectare',1e4],['km²','square kilometre',1e6],['ft²','square foot',0.09290304],['ac','acre',4046.8564224],['mi²','square mile',2589988.110336]],
+  Speed: [['m/s','metres per second',1],['km/h','kilometres per hour',1/3.6],['mph','miles per hour',0.44704],['kn','knot',1852/3600],['ft/s','feet per second',0.3048]],
+  Time: [['ms','millisecond',0.001],['s','second',1],['min','minute',60],['h','hour',3600],['d','day',86400],['wk','week',604800],['yr','year (365.25 d)',31557600]],
+  Data: [['B','byte',1],['KB','kilobyte',1e3],['MB','megabyte',1e6],['GB','gigabyte',1e9],['TB','terabyte',1e12],['KiB','kibibyte',1024],['MiB','mebibyte',1048576],['GiB','gibibyte',1073741824],['bit','bit',0.125]]
+};
+var DEFAULTS = { Length:['m','ft'], Weight:['kg','lb'], Temperature:['°C','°F'], Volume:['l','gal'], Area:['m²','ft²'], Speed:['km/h','mph'], Time:['h','min'], Data:['GB','GiB'] };
+
+function toKelvin(v, u) { return u === '°C' ? v + 273.15 : u === '°F' ? (v - 32) * 5 / 9 + 273.15 : v; }
+function fromKelvin(k, u) { return u === '°C' ? k - 273.15 : u === '°F' ? (k - 273.15) * 9 / 5 + 32 : k; }
+function convert(kind, v, from, to) {
+  if (kind === 'Temperature') return fromKelvin(toKelvin(v, from), to);
+  var f = KINDS[kind].find(function (u) { return u[0] === from; }), t = KINDS[kind].find(function (u) { return u[0] === to; });
+  return v * f[2] / t[2];
+}
+function fmt(x) {
+  if (!isFinite(x)) return '—';
+  if (x !== 0 && (Math.abs(x) >= 1e12 || Math.abs(x) < 1e-6)) return x.toExponential(6).replace(/\.?0+e/, 'e');
+  return x.toLocaleString(undefined, { maximumSignificantDigits: 10 });
+}
+function parse(s) { return parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); }
+
+// self-check (shows in the console if a conversion is ever wrong)
+console.assert(Math.abs(convert('Temperature', 100, '°C', '°F') - 212) < 1e-9, 'C->F');
+console.assert(Math.abs(convert('Temperature', -40, '°F', '°C') + 40) < 1e-9, 'F->C');
+console.assert(Math.abs(convert('Length', 1, 'mi', 'km') - 1.609344) < 1e-12, 'mi->km');
+console.assert(Math.abs(convert('Data', 1, 'GiB', 'MB') - 1073.741824) < 1e-9, 'GiB->MB');
+
+var $ = function (id) { return document.getElementById(id); };
+var kind = 'Length';
+try { var saved = JSON.parse(localStorage.getItem('crb.units') || 'null'); if (saved && KINDS[saved.kind]) kind = saved.kind; } catch (e) {}
+
+function fill(sel, val) {
+  sel.innerHTML = '';
+  KINDS[kind].forEach(function (u) { var o = document.createElement('option'); o.value = u[0]; o.textContent = u[1] + ' (' + u[0] + ')'; sel.appendChild(o); });
+  sel.value = val;
+}
+function setKind(k) {
+  kind = k;
+  Array.prototype.forEach.call($('kinds').children, function (b) { b.setAttribute('aria-selected', String(b.textContent === k)); b.tabIndex = b.textContent === k ? 0 : -1; });
+  fill($('from'), DEFAULTS[k][0]); fill($('to'), DEFAULTS[k][1]);
+  calc();
+}
+function calc() {
+  var v = parse($('val').value), from = $('from').value, to = $('to').value;
+  try { localStorage.setItem('crb.units', JSON.stringify({ kind: kind })); } catch (e) {}
+  var all = $('all'); all.innerHTML = '';
+  if (isNaN(v)) { $('out').textContent = '—'; $('eq').textContent = 'Type a number.'; return; }
+  $('out').textContent = fmt(convert(kind, v, from, to)) + ' ' + to;
+  $('eq').textContent = fmt(v) + ' ' + from + ' =';
+  KINDS[kind].forEach(function (u) {
+    if (u[0] === from) return;
+    var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = fmt(convert(kind, v, from, u[0])); b.textContent = u[0];
+    li.append(a, b); all.appendChild(li);
+  });
+}
+Object.keys(KINDS).forEach(function (k) {
+  var b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.textContent = k;
+  b.addEventListener('click', function () { setKind(k); });
+  $('kinds').appendChild(b);
+});
+$('kinds').addEventListener('keydown', function (e) {
+  var tabs = Array.prototype.slice.call(this.children), i = tabs.indexOf(document.activeElement);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); setKind(n.textContent);
+  }
+});
+$('val').addEventListener('input', calc);
+$('from').addEventListener('change', calc);
+$('to').addEventListener('change', calc);
+$('swap').addEventListener('click', function () { var f = $('from').value; $('from').value = $('to').value; $('to').value = f; calc(); });
+setKind(kind);
+</script>
+</body>
+</html>

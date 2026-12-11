@@ -20,7 +20,8 @@
   let dilate = 0, hover = false;
   let blink = { next: 2500, start: -1 };
   let zoom = null;              // { t0, fx, fy } while zooming into the iris
-  let running = false, onDone = null, last = 0, styleCache = new Map();
+  let running = false, onDone = null, last = 0, lastDraw = 0, styleCache = new Map(), resizeTimer = 0;
+  const FRAME_MS = 33;           // letters redraw at most ~30 times a second: smooth, half the work of 60 Hz
 
   // --- small deterministic noise -------------------------------------------------
   function hash(x, y) {
@@ -53,7 +54,8 @@
     W = window.innerWidth; H = window.innerHeight;
     view.width = Math.round(W * dpr); view.height = Math.round(H * dpr);
     view.style.width = W + 'px'; view.style.height = H + 'px';
-    cw = Math.max(5, Math.min(10, W / 150));
+    // cell size: ~150 columns, but never more than ~11000 letters per frame (big screens, iPads)
+    cw = Math.max(5, Math.min(12, Math.max(W / 150, Math.sqrt(W * H / (1.62 * 11000)))));
     ch = cw * 1.62;
     cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
     small.width = cols; small.height = rows;
@@ -264,6 +266,8 @@
 
   function frame(t) {
     if (!running) return;
+    if (lastDraw && t - lastDraw < FRAME_MS - 2) { requestAnimationFrame(frame); return; }
+    lastDraw = t;
     const dt = last ? Math.min(64, t - last) : 16; last = t;
     update(t, dt);
     const zp = paint(t);
@@ -296,12 +300,21 @@
     view.style.cursor = 'default';
     document.dispatchEvent(new CustomEvent('eye:zoom'));
   });
-  window.addEventListener('resize', () => { if (running) resize(); });
+  // Re-painting the textures is heavy: wait until the window (or a phone's address bar) stops resizing.
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (running) resize(); }, 150);
+  });
+  // Keyboard: Enter or Space opens the menu, like clicking the iris.
+  view.tabIndex = 0;
+  view.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && running && !zoom) { e.preventDefault(); window.CrbEye.clickIris(); }
+  });
 
   window.CrbEye = {
     // Start (or restart) the eye; cb runs once the zoom into the iris is finished.
     start(cb) {
-      onDone = cb; zoom = null; last = 0; running = true;
+      onDone = cb; zoom = null; last = 0; lastDraw = 0; running = true;
       view.hidden = false;
       resize();
       requestAnimationFrame(frame);

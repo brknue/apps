@@ -7,6 +7,7 @@ const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const system = require('./src/system');
 const links = require('./src/links');
+const tools = require('./src/tools');
 
 app.enableSandbox();
 app.setAppUserModelId('Crimson');
@@ -82,6 +83,7 @@ app.whenReady().then(() => {
   handle('usb:list', () => system.listUsbDrives());
   handle('usb:copy', (drive) => system.copyOptimizerToUsb(drive));
   handle('win:reset', () => system.openWindowsReset(shell));
+  handle('tool:run', (id, choice) => tools.runTool(String(id), String(choice)));
   createWindow();
 });
 
