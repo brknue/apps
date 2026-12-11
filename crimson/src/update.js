@@ -8,7 +8,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { execFile } = require('child_process');
 
 const API = 'https://api.github.com/repos/brknue/apps/releases?per_page=50';
 const ASSET = /^https:\/\/github\.com\/brknue\/apps\/releases\/download\/crimson-v\d+\.\d+\.\d+\/Crimson-Windows-\d+\.\d+\.\d+\.zip$/;
@@ -70,12 +70,20 @@ async function install(fetchFn, app) {
     `  Expand-Archive -Path ${q(zip)} -DestinationPath ${q(path.join(work, 'new'))} -Force`,
     `  if (-not (Test-Path ${q(path.join(work, 'new', 'Crimson.exe'))})) { throw 'Crimson.exe missing in the zip' }`,
     `  Copy-Item -Path ${q(path.join(work, 'new', '*'))} -Destination ${q(dir)} -Recurse -Force`,
+    // only our own temp folder (crimson-update-*); kept when something failed, with error.txt
+    `  Remove-Item -LiteralPath ${q(work)} -Recurse -Force -ErrorAction SilentlyContinue`,
     `} catch { Set-Content -Path ${q(path.join(work, 'error.txt'))} -Value $_ }`,
     `Start-Process -FilePath ${q(path.join(dir, 'Crimson.exe'))}`,
   ].join('\n');
   const enc = Buffer.from(script, 'utf16le').toString('base64');
-  spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', enc],
-    { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  // Child processes of Crimson are closed together with it (Chromium's job object), so the
+  // updater is started through WMI instead: it then outlives Crimson and can restart it.
+  const cmd = 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' + enc;
+  const launcher = '$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }; ' +
+    '(Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ' + q(cmd) + '; ProcessStartupInformation = $si }).ReturnValue';
+  const rc = await new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', launcher],
+    { windowsHide: true, timeout: 60000 }, (err, out) => resolve(err ? -1 : parseInt(String(out).trim(), 10))));
+  if (rc !== 0) throw new Error('Windows did not start the updater (code ' + rc + ')');
   setTimeout(() => app.quit(), 300);
   return { version: found.version };
 }
