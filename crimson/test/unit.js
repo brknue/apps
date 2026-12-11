@@ -65,4 +65,19 @@ const urls = [
 for (const u of urls) ok(links.isAllowed(u), 'allowed link: ' + u);
 ok(D.research.explore.length === 8, '8 explore entries');
 
+// Updater: version order, picking the release, quoting paths for PowerShell.
+const up = require('../src/update')._test;
+ok(up.isNewer('1.2.0', '1.1.0') && up.isNewer('1.10.0', '1.9.9') && up.isNewer('2.0.0', '1.99.99'), 'newer');
+ok(!up.isNewer('1.1.0', '1.1.0') && !up.isNewer('1.0.9', '1.1.0') && !up.isNewer('x', '1.0.0'), 'not newer');
+const rel = (tag, extra) => Object.assign({ tag_name: tag, html_url: 'https://github.com/brknue/apps/releases/tag/' + tag,
+  assets: [{ size: 9e7, browser_download_url: 'https://github.com/brknue/apps/releases/download/' + tag + '/Crimson-Windows-' + tag.slice(9) + '.zip' }] }, extra);
+const pick = up.pickLatest([
+  rel('crimson-v1.0.0'), rel('crimson-v1.10.0', { draft: true }), rel('crimson-v1.3.0', { prerelease: true }),
+  rel('crbpdf-v9.0.0'), rel('crimson-v1.2.0'), rel('crimson-v1.1.0'),
+  { tag_name: 'crimson-v5.0.0', assets: [{ browser_download_url: 'https://evil.example/Crimson-Windows-5.0.0.zip' }] },
+]);
+assert.strictEqual(pick.version, '1.2.0', 'newest published crimson release with a real asset'); n++;
+ok(up.pickLatest([]) === null && up.pickLatest(null) === null, 'no releases');
+ok(up.q("C:\\Users\\O'Brien\\x") === "'C:\\Users\\O''Brien\\x'", 'quotes escaped for PowerShell');
+
 console.log('ok', n, 'checks');

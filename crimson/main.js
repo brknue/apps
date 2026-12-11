@@ -3,11 +3,12 @@
 // The renderer is sandboxed with no Node access; it can only call the fixed, validated
 // IPC functions below (see preload.js).
 
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net } = require('electron');
 const path = require('path');
 const system = require('./src/system');
 const links = require('./src/links');
 const tools = require('./src/tools');
+const update = require('./src/update');
 
 app.enableSandbox();
 app.setAppUserModelId('Crimson');
@@ -84,6 +85,8 @@ app.whenReady().then(() => {
   handle('usb:copy', (drive) => system.copyOptimizerToUsb(drive));
   handle('win:reset', () => system.openWindowsReset(shell));
   handle('tool:run', (id, choice) => tools.runTool(String(id), String(choice)));
+  handle('update:check', () => update.check(net.fetch, app.getVersion()));
+  handle('update:install', () => update.install(net.fetch, app));
   createWindow();
 });
 

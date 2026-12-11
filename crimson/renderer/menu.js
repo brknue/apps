@@ -215,6 +215,36 @@
     p.append(bar);
   }
 
+  async function updatePanel() {
+    const p = panel('Check for updates');
+    if (!desktop) {
+      p.append(el('p', 'dim', 'This browser version is always the newest. The Windows app checks for itself here.'));
+      const bar = el('div', 'bar');
+      bar.append(btn('Get the Windows app', 'act', () => openLink('https://brknue.github.io/apps/crimson/')));
+      p.append(bar);
+      return;
+    }
+    const out = el('p', 'dim', 'Asking GitHub…');
+    p.append(out);
+    let r;
+    try { r = await api.update.check(); } catch (e) { out.remove(); showError(e); return; }
+    out.textContent = 'You have ' + r.current + '. Newest: ' + r.latest + '.';
+    const bar = el('div', 'bar');
+    if (!r.newer) {
+      p.append(el('p', 'ok', 'Crimson is up to date.'));
+    } else {
+      p.append(el('p', null, 'Crimson ' + r.latest + ' is ready (' + fmtSize(r.size) + '). Updating closes Crimson, installs the new version and starts it again.'));
+      const go = btn('Update now', 'act', async () => {
+        go.disabled = true; go.textContent = 'Downloading…';
+        try { await api.update.install(); go.textContent = 'Restarting…'; }
+        catch (e) { go.disabled = false; go.textContent = 'Update now'; showError(e); }
+      });
+      bar.append(go);
+    }
+    bar.append(btn('What is new', 'act', () => openLink(r.page)));
+    p.append(bar);
+  }
+
   // ---------- sub menus ----------
   // Entries with a group get a small heading whenever the group changes.
   const BUILT_IN = [
@@ -247,7 +277,10 @@
       ...D.research.tools.map((x) => ({ group: 'Tools', label: x.name, note: x.note, run: () => openLink(x.url) })),
       ...D.research.explore.map((x) => ({ group: 'Explore', label: x.name, note: x.note, run: () => openLink(x.url) })),
     ],
-    Homepage: () => D.homepages.map((h) => ({ group: h.group, label: h.name, note: h.note, run: () => openLink(h.url) })),
+    Homepage: () => [
+      ...D.homepages.map((h) => ({ group: h.group, label: h.name, note: h.note, run: () => openLink(h.url) })),
+      { group: 'This app', label: 'Check for updates', note: 'get the newest Crimson', open: updatePanel },
+    ],
   };
   const narrow = window.matchMedia('(max-width: 760px)');
 

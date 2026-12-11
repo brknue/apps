@@ -7,7 +7,7 @@ A Windows app (Android later). It opens on a big eye drawn in coloured letters t
 | **Processes** | 25 tools in four groups. **Clean:** Optimize this PC (temp files, thumbnail cache, DNS cache, recycle bin, Disk Cleanup) · Optimizer on USB stick · clear recent files list · clear clipboard. **Check:** PC report · running processes (end one; core Windows processes are protected) · battery health · network · internet speed · saved Wi-Fi · disk health · installed programs · biggest files · folder sizes · uptime and updates · security status. **Tweak** (each has an undo): power plan · dark/light mode · visual effects · file extensions · Game Mode · shutdown timer. **Fix:** restart Explorer · repair Windows files (sfc + DISM, asks for admin) · Reset Windows (opens Windows' own *Reset this PC*) |
 | **Apps** | 31 entries in groups: Desktop (CrbHub and CrbPDF, started if installed), Quick tools (Units, Passwords, Timer, Notes, Split, Typing — in this repo), Play and learn, Science, Electronics, Everyday |
 | **Research** | the 14 papers from [brknue/research](https://github.com/brknue/research), each as *paper* or *easy explained*; tools (Plain Wiki, Know); Explore (Seltene Erden, Genetik verstehen, periodic table, night sky, brain, heart, organs, countries) |
-| **Homepage** | every CRB site (plain, Learning, Games, Research, Websites, Apps, Crimson, CrbHub) and the GitHub repositories |
+| **Homepage** | every CRB site (plain, Learning, Games, Research, Websites, Apps, Crimson, CrbHub), the GitHub repositories, and **Check for updates** (asks GitHub for the newest release; *Update now* downloads it, closes Crimson, installs it and starts it again) |
 
 Clicking a menu entry pushes the others back and opens its sub menu; the small arrow (◀) next to it, or <kbd>Esc</kbd>, closes it. <kbd>Esc</kbd> on the main menu goes back to the eye. <kbd>Enter</kbd> on the eye opens the menu; the arrow keys move through it. <kbd>F11</kbd> toggles full screen.
 
@@ -41,7 +41,7 @@ npm run package     # dist/Crimson-win32-x64/Crimson.exe
 - `renderer/eye.js` — the eye: painted on a hidden canvas each frame, then drawn as one coloured character per cell
 - `renderer/menu.js`, `style.css` — the black screen, the orange light and the menus
 - `renderer/data.js` — what Apps / Research / Homepage list
-- `main.js`, `preload.js`, `src/` — the window and the Windows actions (`src/tools.js`: the 20 extra Processes tools, one fixed PowerShell script per button)
+- `main.js`, `preload.js`, `src/` — the window and the Windows actions (`src/tools.js`: the 20 extra Processes tools, one fixed PowerShell script per button; `src/update.js`: the update check)
 - `optimizer/` — the stand-alone optimizer that also goes onto USB sticks
 
 ## Android
