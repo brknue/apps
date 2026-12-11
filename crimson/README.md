@@ -13,7 +13,7 @@ Clicking a menu entry pushes the others back and opens its sub menu; the small a
 
 ## Get the app
 
-- **Download:** [Crimson-Windows-1.0.0.zip](https://github.com/brknue/apps/releases/download/crimson-v1.0.0/Crimson-Windows-1.0.0.zip) — unzip anywhere, start `Crimson.exe` (Windows may warn once because the app isn't signed: *More info → Run anyway*).
+- **Download:** [Crimson-Windows-1.2.1.zip](https://github.com/brknue/apps/releases/download/crimson-v1.2.1/Crimson-Windows-1.2.1.zip) — unzip anywhere, start `Crimson.exe` (Windows may warn once because the app isn't signed: *More info → Run anyway*).
 - **Install with a desktop shortcut:** the PowerShell lines on https://brknue.github.io/apps/crimson/ download it into `%LOCALAPPDATA%\Programs\Crimson` and put Crimson on your desktop.
 - **Use it in the browser** (phone, tablet, PC): https://brknue.github.io/apps/crimson/renderer/ — every CRB site has a *Crimson* button. Menus and links work there; the PC tools need the Windows app.
 - **New version:** bump `version` in `package.json` and push a tag `crimson-vX.Y.Z`; `.github/workflows/crimson.yml` builds it on Windows and attaches the zip to a release.
