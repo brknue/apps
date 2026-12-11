@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Budget — track income and spending by month and category, set a monthly limit, export to CSV. Private: everything stays on your device.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Budget — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=2">
+<style>
+.month{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.month b{font-size:20px;font-weight:600;text-align:center;flex:1}
+.month button{width:46px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px;cursor:pointer}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sum div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.sum span{display:block;font-size:12px;color:var(--mut)}
+.sum b{font-size:clamp(17px,4.6vw,24px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:560px){.sum{grid-template-columns:1fr;gap:6px}.sum div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sum span{font-size:14px}}
+.in{color:#1f9d55}.out{color:#d64545}
+[data-theme=dark] .in{color:#4ade80}[data-theme=dark] .out{color:#f87171}
+.limit{margin-top:12px}
+.limit .track{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.limit .track i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.limit .track i.over{background:#d64545}
+.type{display:flex;gap:6px;margin-bottom:10px}
+.type button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;cursor:pointer}
+.type button[aria-pressed=true]{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.cats{display:grid;gap:8px}
+.cat{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;font-size:14px}
+.cat .bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.cat .bar i{display:block;height:100%;background:var(--accent)}
+.cat b{font-variant-numeric:tabular-nums;font-weight:600}
+.day{font-size:13px;color:var(--mut);margin:12px 0 2px}
+.amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.list small{display:block;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Budget</h1>
+    <p class="intro">Income and spending by month and category. Everything stays on this device.</p>
+    <p class="getapp" id="getapp">Get the app: <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Budget-Setup-1.0.0.exe" rel="noopener">Windows</a> · <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Budget-Android-1.0.0.apk" rel="noopener">Android</a> · or keep using it here</p>
+    <div class="card">
+      <div class="month"><button type="button" id="prev" aria-label="Previous month">‹</button><b id="mname" aria-live="polite"></b><button type="button" id="next" aria-label="Next month">›</button></div>
+      <div class="sum">
+        <div><span>Income</span><b class="in" id="sIn">0</b></div>
+        <div><span>Spent</span><b class="out" id="sOut">0</b></div>
+        <div><span>Left</span><b id="sLeft">0</b></div>
+      </div>
+      <div class="limit" id="limitBox" hidden><div class="mut" id="limitTxt" style="font-size:13px;margin-bottom:4px"></div><div class="track"><i id="limitBar"></i></div></div>
+    </div>
+    <form class="card" id="add" autocomplete="off">
+      <h2 class="sec">Add</h2>
+      <div class="type" role="group" aria-label="Kind"><button type="button" id="tOut" aria-pressed="true">Expense</button><button type="button" id="tIn" aria-pressed="false">Income</button></div>
+      <div class="row">
+        <div><label for="amt">Amount</label><input id="amt" inputmode="decimal" placeholder="0.00" required></div>
+        <div><label for="cat">Category</label><select id="cat"></select></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div><label for="date">Date</label><input id="date" type="date" required></div>
+        <div><label for="note">Note</label><input id="note" maxlength="80" placeholder="optional"></div>
+      </div>
+      <div class="btns" style="margin-top:12px"><button class="btn primary" type="submit">Add</button></div>
+      <p class="mut" id="msg" aria-live="polite" style="margin:8px 0 0;min-height:1.4em"></p>
+    </form>
+    <div class="card"><h2 class="sec">Spending by category</h2><div class="cats" id="cats"></div></div>
+    <div class="card"><h2 class="sec">This month</h2><div id="list"></div></div>
+    <div class="card">
+      <h2 class="sec">Settings</h2>
+      <div class="row">
+        <div><label for="cur">Currency sign</label><input id="cur" maxlength="4"></div>
+        <div><label for="lim">Monthly spending limit</label><input id="lim" inputmode="decimal" placeholder="none"></div>
+      </div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn" type="button" id="csv">Export CSV</button>
+        <button class="btn" type="button" id="backup">Backup</button>
+        <button class="btn" type="button" id="restore">Restore</button>
+      </div>
+    </div>
+  </main>
+  <footer><span>Budget</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=2"></script>
+<script>
+'use strict';
+var KEY = 'crb.budget';
+var CATS = { out: ['Food', 'Home', 'Bills', 'Transport', 'Shopping', 'Fun', 'Health', 'Other'], in: ['Salary', 'Gift', 'Sale', 'Other'] };
+var $ = function (id) { return document.getElementById(id); };
+var db = { e: [], cur: '€', limit: 0 };
+try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.e)) db = s; } catch (e) {}
+var kind = 'out', view = new Date(); view.setDate(1);
+
+// money is kept in cents; "1.234,50" and "1,234.50" both read as 1234.50
+function cents(s) { var v = parseFloat(String(s).replace(/\s/g, '').replace(/[.,](?=.*[.,])/g, '').replace(',', '.')); return isFinite(v) ? Math.round(v * 100) : NaN; }
+var nf = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function money(c) { return (c < 0 ? '−' : '') + db.cur + ' ' + nf.format(Math.abs(c) / 100); }
+function ym(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function today() { var d = new Date(); return ym(d) + '-' + String(d.getDate()).padStart(2, '0'); }
+function totals(list) { var t = { in: 0, out: 0, cats: {} }; list.forEach(function (x) { if (x.a > 0) t.in += x.a; else { t.out -= x.a; t.cats[x.c] = (t.cats[x.c] || 0) - x.a; } }); return t; }
+console.assert(cents('1.234,50') === 123450 && cents('12') === 1200 && isNaN(cents('x')), 'cents');
+console.assert(JSON.stringify(totals([{ a: 500, c: 'Gift' }, { a: -200, c: 'Food' }, { a: -100, c: 'Food' }])) === JSON.stringify({ in: 500, out: 300, cats: { Food: 300 } }), 'totals');
+
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { $('msg').textContent = 'Could not save: storage is full or blocked.'; } }
+function fillCats() { var sel = $('cat'); sel.innerHTML = ''; CATS[kind].forEach(function (c) { var o = document.createElement('option'); o.textContent = c; sel.appendChild(o); }); }
+function setKind(k) { kind = k; $('tOut').setAttribute('aria-pressed', String(k === 'out')); $('tIn').setAttribute('aria-pressed', String(k === 'in')); fillCats(); }
+
+function render() {
+  var m = ym(view);
+  $('mname').textContent = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  var list = db.e.filter(function (x) { return x.d.slice(0, 7) === m; }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.t - a.t; });
+  var t = totals(list);
+  $('sIn').textContent = money(t.in); $('sOut').textContent = money(t.out);
+  $('sLeft').textContent = money(t.in - t.out); $('sLeft').className = t.in - t.out < 0 ? 'out' : '';
+  $('limitBox').hidden = !db.limit;
+  if (db.limit) {
+    var p = t.out / db.limit;
+    $('limitBar').style.width = Math.min(100, p * 100) + '%'; $('limitBar').className = p > 1 ? 'over' : '';
+    $('limitTxt').textContent = p > 1 ? money(t.out - db.limit) + ' over your limit of ' + money(db.limit) : money(db.limit - t.out) + ' left of ' + money(db.limit);
+  }
+  var cats = $('cats'); cats.innerHTML = '';
+  var keys = Object.keys(t.cats).sort(function (a, b) { return t.cats[b] - t.cats[a]; });
+  if (!keys.length) cats.innerHTML = '<p class="empty">No spending this month.</p>';
+  keys.forEach(function (c) {
+    var row = document.createElement('div'); row.className = 'cat';
+    var n = document.createElement('span'); n.textContent = c;
+    var bar = document.createElement('div'); bar.className = 'bar'; var i = document.createElement('i'); i.style.width = (100 * t.cats[c] / t.cats[keys[0]]) + '%'; bar.appendChild(i);
+    var v = document.createElement('b'); v.textContent = money(t.cats[c]) + ' · ' + Math.round(100 * t.cats[c] / t.out) + '%';
+    row.append(n, bar, v); cats.appendChild(row);
+  });
+  var box = $('list'); box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<p class="empty">Nothing yet. Add your first entry above.</p>'; return; }
+  var day = null, ul = null;
+  list.forEach(function (x) {
+    if (x.d !== day) {
+      day = x.d; var h = document.createElement('div'); h.className = 'day';
+      h.textContent = new Date(x.d + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+      ul = document.createElement('ul'); ul.className = 'list'; box.append(h, ul);
+    }
+    var li = document.createElement('li'), g = document.createElement('div'), a = document.createElement('span'), del = document.createElement('button');
+    g.className = 'grow'; g.textContent = x.c; if (x.n) { var sm = document.createElement('small'); sm.textContent = x.n; g.appendChild(sm); }
+    a.className = 'amt ' + (x.a > 0 ? 'in' : 'out'); a.textContent = (x.a > 0 ? '+' : '') + money(x.a);
+    del.className = 'x'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + x.c + ' ' + money(x.a));
+    del.addEventListener('click', function () { if (!confirm('Delete ' + x.c + ' ' + money(x.a) + '?')) return; db.e = db.e.filter(function (y) { return y !== x; }); persist(); render(); });
+    li.append(g, a, del); ul.appendChild(li);
+  });
+}
+
+$('add').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var c = cents($('amt').value);
+  if (!(c > 0)) { $('msg').textContent = 'Type an amount above zero.'; $('amt').focus(); return; }
+  db.e.push({ d: $('date').value || today(), a: kind === 'out' ? -c : c, c: $('cat').value, n: $('note').value.trim(), t: Date.now() });
+  persist();
+  view = new Date(($('date').value || today()) + 'T12:00'); view.setDate(1);
+  $('msg').textContent = 'Added ' + (kind === 'out' ? 'expense ' : 'income ') + money(c) + '.';
+  $('amt').value = ''; $('note').value = ''; $('amt').focus();
+  render();
+});
+$('tOut').addEventListener('click', function () { setKind('out'); });
+$('tIn').addEventListener('click', function () { setKind('in'); });
+$('prev').addEventListener('click', function () { view.setMonth(view.getMonth() - 1); render(); });
+$('next').addEventListener('click', function () { view.setMonth(view.getMonth() + 1); render(); });
+$('cur').addEventListener('input', function () { db.cur = this.value.trim(); persist(); render(); });
+$('lim').addEventListener('change', function () { var c = cents(this.value); db.limit = c > 0 ? c : 0; this.value = db.limit ? nf.format(db.limit / 100) : ''; persist(); render(); });
+$('csv').addEventListener('click', function () {
+  var q = function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var rows = [['date', 'type', 'category', 'amount', 'note']].concat(db.e.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; })
+    .map(function (x) { return [x.d, x.a > 0 ? 'income' : 'expense', x.c, (Math.abs(x.a) / 100).toFixed(2), x.n]; }));
+  CRB.save('budget-' + today() + '.csv', rows.map(function (r) { return r.map(q).join(','); }).join('\n'), 'text/csv');
+});
+$('backup').addEventListener('click', function () { CRB.save('budget-backup-' + today() + '.json', JSON.stringify(db), 'application/json'); });
+$('restore').addEventListener('click', function () {
+  CRB.open('.json,application/json', function (text) {
+    try { var d = JSON.parse(text); if (!d || !Array.isArray(d.e)) throw 0; if (!confirm('Replace all ' + db.e.length + ' entries with the ' + d.e.length + ' from the backup?')) return; db = d; persist(); load(); $('msg').textContent = 'Backup restored.'; }
+    catch (e) { alert('That file is not a Budget backup.'); }
+  });
+});
+function load() { $('cur').value = db.cur; $('lim').value = db.limit ? nf.format(db.limit / 100) : ''; render(); }
+$('date').value = today();
+setKind('out'); load();
+</script>
+</body>
+</html>

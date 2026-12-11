@@ -37,3 +37,20 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
 @media (hover:hover){.navbtn:hover,.iconbtn:hover,.btn:hover,.tabs button:hover{background:var(--hover)}.btn.primary:hover,.tabs button[aria-selected=true]:hover{background:var(--btn);opacity:.9}}
 @media (max-width:480px){.right{gap:6px}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* download row on the app pages (hidden inside the packaged apps) */
+.getapp{margin:-10px 0 18px;font-size:14px;color:var(--mut)}
+.getapp a{color:var(--fg);font-weight:600}
+/* shared bits for the bigger apps */
+.list{list-style:none;margin:0;padding:0}
+.list>li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 2px;min-height:48px}
+.list>li:last-child{border-bottom:0}
+.grow{flex:1 1 auto;min-width:0}
+.x{flex:none;width:40px;height:40px;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--mut);font-size:20px}
+@media (hover:hover){.x:hover{background:var(--hover);color:var(--fg)}}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mut);white-space:nowrap}
+.empty{color:var(--mut);text-align:center;padding:18px 0}
+h2.sec{font-size:17px;margin:0 0 10px}
+dialog.ask{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);padding:18px;width:min(420px,calc(100vw - 32px))}
+dialog.ask::backdrop{background:rgba(0,0,0,.5)}
+dialog.ask label{color:var(--fg);font-weight:600;font-size:16px;margin-bottom:10px}
+dialog.ask .btns{margin-top:12px;justify-content:flex-end}

@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "apps": {
+    "budget": { "name": "Budget", "desc": "Income and spending by month and category. Everything stays on your device." },
+    "cards": { "name": "Cards", "desc": "Flashcards with spaced repetition. Make decks, import lists, study offline." },
+    "tasks": { "name": "Tasks", "desc": "To-dos with lists, due dates and priorities. Today, Upcoming and Done views." },
+    "calc": { "name": "Calc", "desc": "A scientific calculator with brackets, powers, functions and history." }
+  }
+}

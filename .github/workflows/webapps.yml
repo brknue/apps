@@ -1,0 +1,105 @@
+name: Web apps – build Windows & Android
+
+# Push a tag webapps-vX.Y.Z (matching pack/apps.json "version") to build Budget, Cards,
+# Tasks and Calc as Windows installers and Android APKs and attach them to one release.
+on:
+  push:
+    tags: ['webapps-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [budget, cards, tasks, calc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: pack
+      - run: node build.js ${{ matrix.app }}
+        working-directory: pack
+      - run: npm install --no-audit --no-fund
+        working-directory: pack/work/${{ matrix.app }}
+      - run: npx electron-builder --win nsis --publish never
+        working-directory: pack/work/${{ matrix.app }}
+      - name: Self-test the packaged app
+        shell: bash
+        working-directory: pack/work/${{ matrix.app }}
+        run: |
+          exe=$(ls release/win-unpacked/*.exe | head -1)
+          CRB_SMOKE=1 "$exe" | tee smoke.txt
+          grep -a "SMOKE .* crb=object" smoke.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-${{ matrix.app }}
+          path: pack/work/${{ matrix.app }}/release/*-Setup-*.exe
+
+  android:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [budget, cards, tasks, calc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+        working-directory: pack
+      - run: node build.js ${{ matrix.app }}
+        working-directory: pack
+      - name: Build APK
+        working-directory: pack/work/${{ matrix.app }}
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#111111' --iconBackgroundColorDark '#111111' --splashBackgroundColor '#111111' --splashBackgroundColorDark '#111111'
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon && cd ..
+          NAME=$(node -p "require('./package.json').productName")
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/$NAME-Android-$VER.apk"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.app }}
+          path: pack/work/${{ matrix.app }}/out/*.apk
+
+  release:
+    needs: [windows, android]
+    if: startsWith(github.ref, 'refs/tags/webapps-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          merge-multiple: true
+      - run: find art -type f | sort
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Budget, Cards, Tasks, Calc ${{ github.ref_name }}
+          body: |
+            Four CRB apps, each for **Windows** (installer, `*-Setup-*.exe`) and **Android** (`*-Android-*.apk`). They also run in the browser at https://brknue.github.io/apps/.
+
+            - **Budget** — income and spending by month and category, a monthly limit, CSV export.
+            - **Cards** — flashcards with spaced repetition; import lists, study offline.
+            - **Tasks** — to-dos with lists, due dates, priorities; Today, Upcoming and Done.
+            - **Calc** — scientific calculator with brackets, powers, functions and history.
+
+            Everything stays on your device. **Windows** may warn once because the apps are not code-signed: *More info → Run anyway*. **Android:** open the APK and allow installing apps from your browser or file manager.
+          files: |
+            art/**/*.exe
+            art/**/*.apk

@@ -267,7 +267,7 @@
           try {
             const r = await api.launchApp(a.launch);
             if (r.started) return;
-          } catch (e) { /* not installed: fall back to the download page */ }
+          } catch (e) { /* not installed: fall back to the page, which has the downloads */ }
         }
         openLink(a.url);
       },
@@ -287,15 +287,22 @@
   function openSub(name, itemEl) {
     if (current === name) return closeSub();
     current = name;
+    findEl.value = '';
     for (const it of mainEl.children) {
       it.classList.toggle('active', it === itemEl);
       it.classList.toggle('pushed', it !== itemEl);
     }
+    renderSub(SUBS[name](), false);
+  }
+
+  // instant: no fade-in cascade (search re-renders on every key)
+  function renderSub(entries, instant) {
     subEl.replaceChildren(); panel(null);
+    if (!entries.length) subEl.append(el('p', 'note', 'Nothing found'));
     let group = null;
-    SUBS[name]().forEach((s, i) => {
+    entries.forEach((s, i) => {
       // the cascade stops after ~12 entries so long lists don't take seconds to appear
-      const delay = (120 + Math.min(i, 12) * 45) + 'ms';
+      const delay = instant ? '0ms' : (120 + Math.min(i, 12) * 45) + 'ms';
       if (s.group && s.group !== group) {
         group = s.group;
         const h = el('div', 'sub-head sub-item', group);
@@ -328,8 +335,24 @@
 
   function closeSub() {
     current = null;
+    if (findEl) findEl.value = '';
     for (const it of mainEl.children) it.classList.remove('active', 'pushed');
     subEl.replaceChildren(); panel(null);
+  }
+
+  // Search: one box under the menus, matches every entry of all four by name and note.
+  const MENUS = ['Processes', 'Apps', 'Research', 'Homepage'];
+  let findEl = null;
+  // "wifi" finds "Wi-Fi", "grun" finds "Grüner": ignore case, accents, spaces and dashes
+  const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  function search() {
+    const q = norm(findEl.value);
+    if (!q) { if (current === 'search') closeSub(); return; }
+    current = 'search';
+    for (const it of mainEl.children) it.classList.remove('active', 'pushed');
+    renderSub(MENUS.flatMap((n) => SUBS[n]()
+      .filter((x) => norm(x.label + ' ' + (x.note || '')).includes(q))
+      .map((x) => Object.assign({}, x, { group: n }))), true);
   }
 
   function buildMain() {
@@ -343,6 +366,13 @@
       item.append(back, label);
       mainEl.append(item);
     }
+    const item = el('div', 'item find');
+    findEl = el('input');
+    findEl.type = 'search'; findEl.placeholder = 'search'; findEl.setAttribute('aria-label', 'Search all menus');
+    findEl.autocomplete = 'off'; findEl.spellcheck = false;
+    findEl.addEventListener('input', search);
+    item.append(findEl);
+    mainEl.append(item);
   }
 
   // ---------- flow ----------
@@ -373,6 +403,7 @@
   document.addEventListener('keydown', (e) => {
     if (stage.hidden) return;
     if (e.key === 'Escape') { if (current) closeSub(); else backToEye(); return; }
+    if (e.key === '/' && findEl && document.activeElement !== findEl) { e.preventDefault(); findEl.focus(); return; }
     // Arrows: up/down within a column, right into the sub menu, left back to the main menu.
     const f = document.activeElement;
     const col = f && f.closest && f.closest('#main, #sub');

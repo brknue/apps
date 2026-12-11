@@ -10,6 +10,10 @@ window.CRB_DATA = {
   apps: [
     { group: 'Desktop', name: 'CrbHub', note: 'privacy + security hub for Windows', launch: 'crbhub', url: 'https://github.com/brknue/crbhub' },
     { group: 'Desktop', name: 'CrbPDF', note: '124 PDF tools, offline', launch: 'crbpdf', url: 'https://github.com/brknue/apps/releases' },
+    { group: 'Install them', name: 'Budget', note: 'income and spending by month', launch: 'budget', url: SITE + 'apps/budget/' },
+    { group: 'Install them', name: 'Cards', note: 'flashcards that space themselves', launch: 'cards', url: SITE + 'apps/cards/' },
+    { group: 'Install them', name: 'Tasks', note: 'to-dos with due dates and lists', launch: 'tasks', url: SITE + 'apps/tasks/' },
+    { group: 'Install them', name: 'Calc', note: 'scientific calculator with history', launch: 'calc', url: SITE + 'apps/calc/' },
     { group: 'Quick tools', name: 'Units', note: 'convert length, weight, temperature and more', url: SITE + 'apps/units/' },
     { group: 'Quick tools', name: 'Passwords', note: 'strong passwords and PINs, made on your device', url: SITE + 'apps/passwords/' },
     { group: 'Quick tools', name: 'Timer', note: 'stopwatch with laps and a countdown', url: SITE + 'apps/timer/' },

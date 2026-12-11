@@ -1,0 +1,7 @@
+{
+  "name": "crb-pack",
+  "private": true,
+  "description": "Builds the CRB web apps (budget, cards, tasks, calc) as Windows and Android apps. See README.md.",
+  "scripts": { "build": "node build.js" },
+  "devDependencies": { "sharp": "^0.34.3" }
+}

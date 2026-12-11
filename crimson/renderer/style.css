@@ -118,3 +118,14 @@ button:focus-visible { text-shadow: 0 0 14px rgba(255, 150, 60, .9); }
 @media (prefers-reduced-motion: reduce) {
   .item, .sub-item, .panel > * { transition: none; animation-duration: .01s; }
 }
+
+/* search box under the menus: one thin line, nothing else */
+.item.find { margin-top: .35em; }
+.find input {
+  font: inherit; font-size: .4em; width: 10em; color: #fff; background: none; border: 0; border-bottom: 1px solid #333;
+  padding: .25em 0; outline: none; border-radius: 0; -webkit-appearance: none; appearance: none; user-select: text;
+}
+.find input::placeholder { color: #555; letter-spacing: .2em; }
+.find input:focus { border-bottom-color: #ff9a50; }
+.find input::-webkit-search-cancel-button { display: none; }
+.sub > .note { font-size: 1em; }

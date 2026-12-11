@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Tasks — a to-do list with lists, due dates and priorities. Today, Upcoming and Done views, search, works offline.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Tasks — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=2">
+<style>
+.addrow{display:grid;grid-template-columns:1fr;gap:10px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:520px){.opts{grid-template-columns:1fr 1fr}.opts>:last-child{grid-column:1/-1}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.task input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent);cursor:pointer}
+.task .grow{cursor:text}
+.task .t{display:block;word-break:break-word}
+.task.done .t{text-decoration:line-through;color:var(--mut)}
+.task small{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.late{color:#d64545;border-color:#d64545}
+.p2{color:#d64545;border-color:#d64545}.p1{color:var(--accent);border-color:var(--accent)}
+.edit{width:100%;min-height:40px}
+.count{color:var(--mut);font-size:14px;margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Tasks</h1>
+    <p class="intro">To-dos with lists, due dates and priorities. Saved on this device.</p>
+    <p class="getapp" id="getapp">Get the app: <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Tasks-Setup-1.0.0.exe" rel="noopener">Windows</a> · <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Tasks-Android-1.0.0.apk" rel="noopener">Android</a> · or keep using it here</p>
+    <form class="card" id="add" autocomplete="off">
+      <div class="addrow">
+        <div><label for="txt" class="vh">New task</label><input id="txt" placeholder="What needs doing?" maxlength="200" required></div>
+        <div class="opts">
+          <div><label for="due">Due</label><input id="due" type="date"></div>
+          <div><label for="pri">Priority</label><select id="pri"><option value="0">Normal</option><option value="1">High</option><option value="2">Urgent</option></select></div>
+          <div><label for="lst">List</label><select id="lst"></select></div>
+        </div>
+        <div class="btns"><button class="btn primary" type="submit">Add task</button><button class="btn" type="button" id="newList">New list</button></div>
+      </div>
+    </form>
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Show" id="views"></div>
+      <div class="chips" id="lists" aria-label="Lists"></div>
+      <div style="margin-bottom:10px"><label for="q" class="vh">Search tasks</label><input id="q" type="search" placeholder="Search tasks"></div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <ul class="list" id="out"></ul>
+      <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="clear">Clear done</button><button class="btn" type="button" id="export">Export</button></div>
+    </div>
+  </main>
+  <footer><span>Tasks</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=2"></script>
+<script>
+'use strict';
+var KEY = 'crb.tasks';
+var $ = function (id) { return document.getElementById(id); };
+var db = { t: [], lists: ['Inbox', 'Work', 'Home'] };
+try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.t)) db = s; } catch (e) {}
+var view = 'today', list = '', editing = null;
+var VIEWS = [['today', 'Today'], ['upcoming', 'Upcoming'], ['all', 'All'], ['done', 'Done']];
+function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function todayIso() { return iso(new Date()); }
+
+// which tasks a view shows; "today" includes anything overdue and undated urgent tasks
+function inView(t, v, now) {
+  if (v === 'done') return t.done;
+  if (t.done) return false;
+  if (v === 'today') return (t.due && t.due <= now) || (!t.due && t.pri === 2);
+  if (v === 'upcoming') return !!t.due && t.due > now;
+  return true;
+}
+// open first, then by due date (none last), then priority
+function order(a, b) {
+  if (a.done !== b.done) return a.done ? 1 : -1;
+  if (a.done) return (b.at || 0) - (a.at || 0);
+  var da = a.due || '9999', dbb = b.due || '9999';
+  return da < dbb ? -1 : da > dbb ? 1 : b.pri - a.pri || a.c - b.c;
+}
+console.assert(inView({ due: '2026-01-01', done: false }, 'today', '2026-01-02') && !inView({ due: '2026-01-03', done: false }, 'today', '2026-01-02') && inView({ due: '', pri: 2, done: false }, 'today', 'x'), 'inView');
+console.assert([{ due: '', pri: 0, done: false, c: 1 }, { due: '2026-01-05', pri: 0, done: false, c: 2 }, { due: '2026-01-05', pri: 2, done: false, c: 3 }].sort(order).map(function (t) { return t.c; }).join() === '3,2,1', 'order');
+
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Could not save: storage is full or blocked.'); } }
+function fillLists() {
+  var sel = $('lst'), cur = sel.value; sel.innerHTML = '';
+  db.lists.forEach(function (l) { var o = document.createElement('option'); o.textContent = l; sel.appendChild(o); });
+  sel.value = list || cur || db.lists[0];
+  var box = $('lists'); box.innerHTML = '';
+  [''].concat(db.lists).forEach(function (l) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = l || 'All lists';
+    b.setAttribute('aria-pressed', String(l === list));
+    b.addEventListener('click', function () { list = l; fillLists(); render(); });
+    box.appendChild(b);
+  });
+}
+function fillViews() {
+  var box = $('views'); box.innerHTML = '';
+  VIEWS.forEach(function (v) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = v[1];
+    b.setAttribute('aria-selected', String(v[0] === view)); b.tabIndex = v[0] === view ? 0 : -1;
+    b.addEventListener('click', function () { view = v[0]; fillViews(); render(); });
+    box.appendChild(b);
+  });
+}
+function dueText(d, now) {
+  if (!d) return '';
+  if (d === now) return 'today';
+  var diff = Math.round((new Date(d + 'T12:00') - new Date(now + 'T12:00')) / 86400000);
+  if (diff === 1) return 'tomorrow';
+  if (diff === -1) return 'yesterday';
+  if (diff < 0) return -diff + ' days late';
+  return diff < 7 ? new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' }) : new Date(d + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+function render() {
+  var now = todayIso(), q = $('q').value.trim().toLowerCase();
+  var items = db.t.filter(function (t) { return inView(t, view, now) && (!list || t.list === list) && (!q || t.text.toLowerCase().indexOf(q) >= 0); }).sort(order);
+  var open = db.t.filter(function (t) { return !t.done; }).length;
+  $('count').textContent = items.length + ' shown · ' + open + ' open in total';
+  var ul = $('out'); ul.innerHTML = '';
+  if (!items.length) { ul.innerHTML = '<li class="empty">' + (view === 'today' ? 'Nothing due today.' : view === 'done' ? 'Nothing done yet.' : 'No tasks here.') + '</li>'; return; }
+  items.forEach(function (t) {
+    var li = document.createElement('li'); li.className = 'task' + (t.done ? ' done' : '');
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = t.done; cb.setAttribute('aria-label', (t.done ? 'Mark not done: ' : 'Mark done: ') + t.text);
+    cb.addEventListener('change', function () { t.done = cb.checked; t.at = Date.now(); persist(); setTimeout(render, 250); });
+    var g = document.createElement('div'); g.className = 'grow';
+    if (editing === t) {
+      var inp = document.createElement('input'); inp.className = 'edit'; inp.value = t.text; inp.maxLength = 200;
+      var save = function () { if (editing !== t) return; var v = inp.value.trim(); if (v) t.text = v; editing = null; persist(); render(); };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); else if (e.key === 'Escape') { editing = null; render(); } });
+      inp.addEventListener('blur', save);
+      g.appendChild(inp); setTimeout(function () { inp.focus(); inp.select(); });
+    } else {
+      var sp = document.createElement('span'); sp.className = 't'; sp.textContent = t.text; sp.title = 'Click to edit';
+      g.addEventListener('click', function () { editing = t; render(); });
+      var sm = document.createElement('small');
+      var pill = function (txt, cls) { var p = document.createElement('span'); p.className = 'pill' + (cls ? ' ' + cls : ''); p.textContent = txt; sm.appendChild(p); };
+      if (t.due) pill(dueText(t.due, now), !t.done && t.due < now ? 'late' : '');
+      if (t.pri) pill(t.pri === 2 ? 'urgent' : 'high', 'p' + t.pri);
+      if (!list) pill(t.list);
+      g.append(sp, sm);
+    }
+    var del = document.createElement('button'); del.className = 'x'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + t.text);
+    del.addEventListener('click', function () { if (!confirm('Delete “' + t.text + '”?')) return; db.t = db.t.filter(function (x) { return x !== t; }); persist(); render(); });
+    li.append(cb, g, del); ul.appendChild(li);
+  });
+}
+$('add').addEventListener('submit', function (e) {
+  e.preventDefault(); var text = $('txt').value.trim(); if (!text) return;
+  db.t.push({ text: text, due: $('due').value, pri: +$('pri').value, list: $('lst').value, done: false, c: Date.now() });
+  persist(); $('txt').value = ''; $('txt').focus();
+  var now = todayIso(), d = $('due').value;
+  if (view === 'done' || (view === 'today' && !(d && d <= now) && $('pri').value !== '2') || (view === 'upcoming' && !(d > now))) { view = 'all'; fillViews(); }
+  render();
+});
+$('newList').addEventListener('click', async function () {
+  var n = await CRB.ask('Name of the new list'); if (!n || !n.trim()) return; n = n.trim().slice(0, 30);
+  if (db.lists.indexOf(n) < 0) db.lists.push(n); list = n; persist(); fillLists(); render();
+});
+$('q').addEventListener('input', render);
+$('clear').addEventListener('click', function () {
+  var n = db.t.filter(function (t) { return t.done; }).length; if (!n) return;
+  if (!confirm('Delete ' + n + ' done tasks?')) return; db.t = db.t.filter(function (t) { return !t.done; }); persist(); render();
+});
+$('export').addEventListener('click', function () {
+  var lines = db.t.slice().sort(order).map(function (t) { return (t.done ? '[x] ' : '[ ] ') + t.text + (t.due ? '  (due ' + t.due + ')' : '') + '  #' + t.list.replace(/\s+/g, '-'); });
+  CRB.save('tasks-' + todayIso() + '.txt', lines.join('\n'));
+});
+// the date can change while the page stays open (phones keep apps for days)
+document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
+fillViews(); fillLists(); render();
+</script>
+</body>
+</html>

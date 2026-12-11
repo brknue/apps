@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Calc — a scientific calculator: brackets, powers, roots, sin/cos/tan, logs, factorial, degrees or radians, and a history you can reuse.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Calc — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=2">
+<style>
+.wrap{max-width:560px}
+.screen{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);margin-bottom:12px}
+#expr{width:100%;border:0;background:none;font:inherit;font-size:clamp(20px,6vw,28px);text-align:right;padding:0;min-height:0;font-variant-numeric:tabular-nums}
+#expr:focus{outline:none}
+#res{text-align:right;font-size:clamp(30px,10vw,48px);font-weight:300;min-height:1.3em;font-variant-numeric:tabular-nums;word-break:break-all}
+#res.err{color:#d64545;font-size:18px;padding-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-bottom:4px}
+.top button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:2px 10px;cursor:pointer;font-size:13px;min-height:30px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.keys button{min-height:54px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:19px;cursor:pointer;touch-action:manipulation;font-variant-numeric:tabular-nums}
+.keys .fn{font-size:15px;color:var(--mut)}
+.keys .op{color:var(--accent);font-weight:700}
+.keys .eq{background:var(--btn);color:var(--btnfg);border-color:var(--btn);font-weight:700}
+@media (hover:hover){.keys button:hover{background:var(--hover)}.keys .eq:hover{background:var(--btn);opacity:.9}}
+.keys button:active{transform:scale(.97)}
+#hist li{cursor:pointer;justify-content:space-between;font-variant-numeric:tabular-nums}
+#hist li span:first-child{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hist li b{font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Calc</h1>
+    <p class="intro">A scientific calculator with history. Type with the keyboard or tap the keys.</p>
+    <p class="getapp" id="getapp">Get the app: <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Calc-Setup-1.0.0.exe" rel="noopener">Windows</a> · <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Calc-Android-1.0.0.apk" rel="noopener">Android</a> · or keep using it here</p>
+    <div class="card">
+      <div class="screen">
+        <div class="top"><span id="mem" aria-live="polite"></span><button type="button" id="mode" aria-label="Switch degrees or radians">DEG</button></div>
+        <label for="expr" class="vh">Expression</label>
+        <input id="expr" inputmode="none" autocomplete="off" spellcheck="false" placeholder="0">
+        <div id="res" aria-live="polite"></div>
+      </div>
+      <div class="keys" id="keys"></div>
+    </div>
+    <div class="card"><div class="btns" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 class="sec" style="margin:0">History</h2><button class="btn" type="button" id="clrHist">Clear</button></div><ul class="list" id="hist"></ul></div>
+  </main>
+  <footer><span>Calc</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=2"></script>
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var deg = true, ans = 0, hist = [];
+try { var s = JSON.parse(localStorage.getItem('crb.calc') || 'null'); if (s) { deg = s.deg !== false; hist = s.hist || []; ans = s.ans || 0; } } catch (e) {}
+
+// A small parser instead of eval: numbers, + - × ÷ ^, brackets, %, !, functions and constants.
+// Grammar: sum := prod (('+'|'-') prod)* ; prod := pow (('*'|'/'|implicit) pow)* ;
+// unary := '-' unary | pow ; pow := post ('^' unary)? ; post := atom ('!'|'%')* ; atom := num | const | fn atom | '(' sum ')'
+// so -2^2 = -(2^2) = -4 and 2^-1 = 0.5, like on paper
+var FN = { sin: 1, cos: 1, tan: 1, asin: 1, acos: 1, atan: 1, ln: 1, log: 1, sqrt: 1, abs: 1 };
+function tokenize(src) {
+  var s = String(src).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/,/g, '.');
+  var out = [], i = 0, m;
+  while (i < s.length) {
+    var c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if ((m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i)))) { out.push({ t: 'n', v: parseFloat(m[0]) }); i += m[0].length; continue; }
+    if ((m = /^[a-z]+/i.exec(s.slice(i)))) { out.push({ t: 'w', v: m[0].toLowerCase() }); i += m[0].length; continue; }
+    if ('+-*/^()!%'.indexOf(c) >= 0) { out.push({ t: c }); i++; continue; }
+    throw new Error('Unknown sign “' + c + '”');
+  }
+  return out;
+}
+function fact(n) { if (n < 0 || n !== Math.floor(n)) throw new Error('! needs a whole number ≥ 0'); if (n > 170) return Infinity; var r = 1; for (var i = 2; i <= n; i++) r *= i; return r; }
+function evaluate(src, opts) {
+  var tk = tokenize(src), p = 0, D = opts.deg ? Math.PI / 180 : 1;
+  var peek = function () { return tk[p] || { t: 'end' }; }, take = function (t) { if (peek().t !== t) throw new Error(t === ')' ? 'A bracket is missing' : 'Unexpected end'); p++; };
+  function sum() { var v = prod(); while (peek().t === '+' || peek().t === '-') { var o = tk[p++].t, r = prod(); v = o === '+' ? v + r : v - r; } return v; }
+  function prod() {
+    var v = unary();
+    for (;;) {
+      var t = peek().t;
+      if (t === '*' || t === '/') { p++; var r = unary(); if (t === '/' && r === 0) throw new Error('Cannot divide by zero'); v = t === '*' ? v * r : v / r; }
+      else if (t === 'n' || t === 'w' || t === '(') v *= unary(); // 2π, 3(4), 2sin30
+      else return v;
+    }
+  }
+  function unary() { if (peek().t === '-') { p++; return -unary(); } if (peek().t === '+') { p++; return unary(); } return pow(); }
+  function pow() { var b = post(); if (peek().t === '^') { p++; return Math.pow(b, unary()); } return b; }
+  function post() { var v = atom(); for (;;) { if (peek().t === '!') { p++; v = fact(v); } else if (peek().t === '%') { p++; v = v / 100; } else return v; } }
+  function atom() {
+    var t = peek();
+    if (t.t === 'n') { p++; return t.v; }
+    if (t.t === '(') { p++; var v = sum(); take(')'); return v; }
+    if (t.t === 'w') {
+      p++;
+      if (t.v === 'pi') return Math.PI; if (t.v === 'e') return Math.E; if (t.v === 'ans') return opts.ans;
+      if (!FN[t.v]) throw new Error('Unknown word “' + t.v + '”');
+      var x = peek().t === '(' ? atom() : post();
+      switch (t.v) {
+        case 'sin': return Math.sin(x * D); case 'cos': return Math.cos(x * D); case 'tan': return Math.tan(x * D);
+        case 'asin': return Math.asin(x) / D; case 'acos': return Math.acos(x) / D; case 'atan': return Math.atan(x) / D;
+        case 'ln': return Math.log(x); case 'log': return Math.log10(x); case 'sqrt': return Math.sqrt(x); case 'abs': return Math.abs(x);
+      }
+    }
+    throw new Error(t.t === 'end' ? 'Unexpected end' : 'Unexpected “' + t.t + '”');
+  }
+  if (!tk.length) return null;
+  var v = sum(); if (p < tk.length) throw new Error('Unexpected “' + (tk[p].v || tk[p].t) + '”');
+  return v;
+}
+// tidy floating point: sin(180°) = 0, 0.1+0.2 = 0.3
+function fmt(v) {
+  if (v == null) return '';
+  if (!isFinite(v)) return isNaN(v) ? 'Not a number' : (v > 0 ? '∞' : '−∞');
+  if (Math.abs(v) < 1e-12) return '0';
+  var a = Math.abs(v);
+  if (a >= 1e15 || a < 1e-6) return v.toExponential(9).replace(/\.?0+e/, 'e').replace('e+', 'e');
+  return String(parseFloat(v.toPrecision(12)));
+}
+(function selfCheck() {
+  var t = function (e, want, d) { var got = fmt(evaluate(e, { deg: d !== false, ans: 5 })); console.assert(got === want, e, got, want); };
+  t('1+2*3', '7'); t('(1+2)*3', '9'); t('2^3^2', '512'); t('-2^2', '-4'); t('2π', fmt(2 * Math.PI)); t('sin(30)', '0.5'); t('sin(180)', '0');
+  t('cos(pi)', '-1', false); t('5!', '120'); t('50%', '0.5'); t('√16+ans', '9'); t('0.1+0.2', '0.3'); t('log 1000', '3'); t('3(4+1)', '15'); t('10÷4', '2.5'); t('2^-1', '0.5'); t('-3!', '-6'); t('2×-3', '-6');
+})();
+
+var KEYS = [
+  ['sin', 'fn', 'sin('], ['cos', 'fn', 'cos('], ['tan', 'fn', 'tan('], ['ln', 'fn', 'ln('], ['log', 'fn', 'log('],
+  ['√', 'fn', '√('], ['x²', 'fn', '^2'], ['xʸ', 'fn', '^'], ['n!', 'fn', '!'], ['π', 'fn', 'π'],
+  ['(', 'fn', '('], [')', 'fn', ')'], ['%', 'fn', '%'], ['ANS', 'fn', 'ans'], ['AC', 'op', 'AC'],
+  ['7', '', '7'], ['8', '', '8'], ['9', '', '9'], ['÷', 'op', '÷'], ['⌫', 'op', 'DEL'],
+  ['4', '', '4'], ['5', '', '5'], ['6', '', '6'], ['×', 'op', '×'], ['e', 'fn', 'e'],
+  ['1', '', '1'], ['2', '', '2'], ['3', '', '3'], ['−', 'op', '−'], ['M+', 'fn', 'M+'],
+  ['0', '', '0'], ['.', '', '.'], ['±', 'fn', 'NEG'], ['+', 'op', '+'], ['=', 'eq', '=']
+];
+var ex = $('expr'), mem = 0;
+try { mem = +localStorage.getItem('crb.calc.mem') || 0; } catch (e) {}
+function save() { try { localStorage.setItem('crb.calc', JSON.stringify({ deg: deg, hist: hist.slice(0, 50), ans: ans })); localStorage.setItem('crb.calc.mem', String(mem)); } catch (e) {} }
+function live() {
+  var r = $('res');
+  try { var v = evaluate(ex.value, { deg: deg, ans: ans }); r.className = ''; r.textContent = v == null ? '' : '= ' + fmt(v); return v; }
+  catch (e) { r.className = ''; r.textContent = ''; return undefined; }
+}
+function insert(txt) {
+  var a = ex.selectionStart != null ? ex.selectionStart : ex.value.length, b = ex.selectionEnd != null ? ex.selectionEnd : a;
+  ex.value = ex.value.slice(0, a) + txt + ex.value.slice(b);
+  var c = a + txt.length; ex.setSelectionRange(c, c); live();
+}
+function equals() {
+  if (!ex.value.trim()) return;
+  try {
+    var v = evaluate(ex.value, { deg: deg, ans: ans });
+    hist.unshift({ e: ex.value, r: fmt(v) }); hist = hist.slice(0, 50); ans = v; save(); renderHist();
+    ex.value = fmt(v).replace('−', '-'); $('res').textContent = ''; ex.setSelectionRange(ex.value.length, ex.value.length);
+  } catch (e) { var r = $('res'); r.className = 'err'; r.textContent = e.message; }
+}
+function press(k) {
+  if (k === '=') return equals();
+  if (k === 'AC') { ex.value = ''; live(); return; }
+  if (k === 'DEL') { var a = ex.selectionStart, b = ex.selectionEnd; if (a === b && a > 0) a--; ex.value = ex.value.slice(0, a) + ex.value.slice(b); ex.setSelectionRange(a, a); live(); return; }
+  if (k === 'NEG') { ex.value = /^-\(.*\)$/.test(ex.value) ? ex.value.slice(2, -1) : ex.value ? '-(' + ex.value + ')' : '-'; live(); return; }
+  if (k === 'M+') { var v = live(); if (typeof v === 'number' && isFinite(v)) { mem += v; save(); showMem(); } return; }
+  insert(k);
+}
+function showMem() { $('mem').textContent = mem ? 'M = ' + fmt(mem) : ''; $('mem').title = mem ? 'Type “M” keys: M+ adds, tap here to recall, long-press to clear' : ''; }
+function renderHist() {
+  var ul = $('hist'); ul.innerHTML = '';
+  if (!hist.length) { ul.innerHTML = '<li class="empty">Your calculations show up here. Tap one to use it again.</li>'; return; }
+  hist.forEach(function (h) {
+    var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');
+    a.textContent = h.e; b.textContent = h.r; li.append(a, b); li.tabIndex = 0;
+    li.addEventListener('click', function () { ex.value = h.e; live(); ex.focus(); });
+    li.addEventListener('keydown', function (e) { if (e.key === 'Enter') li.click(); });
+    ul.appendChild(li);
+  });
+}
+KEYS.forEach(function (k) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = k[0]; if (k[1]) b.className = k[1];
+  b.setAttribute('aria-label', { '⌫': 'Delete', '±': 'Plus or minus', 'AC': 'Clear all', 'x²': 'Square', 'xʸ': 'Power', '√': 'Square root', 'M+': 'Add to memory' }[k[0]] || k[0]);
+  b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the cursor in the display
+  b.addEventListener('click', function () { press(k[2]); });
+  $('keys').appendChild(b);
+});
+ex.addEventListener('input', live);
+ex.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
+  else if (e.key === 'Escape') { e.preventDefault(); press('AC'); }
+});
+$('mode').addEventListener('click', function () { deg = !deg; this.textContent = deg ? 'DEG' : 'RAD'; save(); live(); });
+$('mem').addEventListener('click', function () { if (mem) insert(fmt(mem).replace('−', '-')); });
+$('mem').addEventListener('contextmenu', function (e) { e.preventDefault(); mem = 0; save(); showMem(); });
+$('clrHist').addEventListener('click', function () { if (hist.length && confirm('Clear the history?')) { hist = []; save(); renderHist(); } });
+// on phones the system keyboard would cover the keys, so the display only takes taps from the keypad
+if (matchMedia('(pointer: coarse)').matches) ex.readOnly = true;
+$('mode').textContent = deg ? 'DEG' : 'RAD';
+showMem(); renderHist(); live();
+</script>
+</body>
+</html>

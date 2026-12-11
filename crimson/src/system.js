@@ -150,6 +150,11 @@ async function copyOptimizerToUsb(drive) {
 const APPS = {
   crbhub: ['CrbHub', 'CrbHub.exe'],
   crbpdf: ['CrbPDF', 'CrbPDF.exe'],
+  // Budget, Cards, Tasks, Calc: Windows installers from the webapps-v* release (per-user install)
+  budget: ['Budget', 'Budget.exe'],
+  cards: ['Cards', 'Cards.exe'],
+  tasks: ['Tasks', 'Tasks.exe'],
+  calc: ['Calc', 'Calc.exe'],
 };
 
 async function launchApp(id, shell) {

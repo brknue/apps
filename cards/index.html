@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Cards — flashcards with spaced repetition: cards you know come back later, hard ones sooner. Make decks, import lists, study offline.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<title>Cards — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=2">
+<style>
+.decks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.deck{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.deck b{display:block;font-size:17px}
+.deck small{color:var(--mut)}
+.due{font-weight:700;color:var(--accent)}
+.flash{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;cursor:pointer;user-select:none;border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--bg)}
+.flash .front{font-size:clamp(22px,6vw,34px);font-weight:600;word-break:break-word}
+.flash .back{font-size:clamp(18px,5vw,26px);color:var(--accent);word-break:break-word;border-top:1px solid var(--line);padding-top:14px;width:100%}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.grade .btn{min-height:56px;font-size:17px}
+.prog{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 14px}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.boxes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.list .grow span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .grow small{color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/apps/crimson/renderer/">Crimson</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Cards</h1>
+    <p class="intro">Flashcards that space themselves out: cards you know come back later, hard ones sooner.</p>
+    <p class="getapp" id="getapp">Get the app: <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Cards-Setup-1.0.0.exe" rel="noopener">Windows</a> · <a href="https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Cards-Android-1.0.0.apk" rel="noopener">Android</a> · or keep using it here</p>
+    <section id="home">
+      <div class="card">
+        <div class="btns" style="margin-bottom:12px"><button class="btn primary" id="newDeck" type="button">New deck</button><button class="btn" id="importFile" type="button">Import file</button></div>
+        <ul class="decks" id="decks"></ul>
+      </div>
+      <p class="mut">How it works: each card sits in box 1 to 5. “Good” moves it up a box, so it comes back after 1, 3, 7, then 16 days. “Again” puts it back in box 1 for today.</p>
+    </section>
+    <section id="deck" hidden>
+      <div class="card">
+        <div class="btns" style="justify-content:space-between;align-items:center">
+          <button class="btn" id="back" type="button">‹ Decks</button>
+          <button class="btn primary" id="study" type="button">Study</button>
+        </div>
+        <h2 id="dname" style="margin:14px 0 2px"></h2>
+        <div class="mut" id="dstat"></div>
+        <div class="boxes" id="boxes"></div>
+      </div>
+      <form class="card" id="addCard" autocomplete="off">
+        <h2 class="sec">Add a card</h2>
+        <div class="row"><div><label for="cf">Front</label><input id="cf" required maxlength="300"></div><div><label for="cb">Back</label><input id="cb" required maxlength="300"></div></div>
+        <div class="btns" style="margin-top:10px"><button class="btn primary" type="submit">Add card</button></div>
+        <details style="margin-top:12px"><summary>Add many at once</summary>
+          <label for="bulk" style="margin-top:8px">One card per line: front ; back (a tab or " - " works too)</label>
+          <textarea id="bulk" placeholder="Hund ; dog&#10;Katze ; cat"></textarea>
+          <div class="btns" style="margin-top:8px"><button class="btn" type="button" id="addBulk">Add these</button></div>
+        </details>
+        <p class="mut" id="cmsg" aria-live="polite" style="margin:8px 0 0;min-height:1.4em"></p>
+      </form>
+      <div class="card"><h2 class="sec">Cards</h2><ul class="list" id="clist"></ul>
+        <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="exportDeck">Export</button><button class="btn" type="button" id="renameDeck">Rename</button><button class="btn" type="button" id="resetDeck">Start over</button><button class="btn" type="button" id="delDeck">Delete deck</button></div>
+      </div>
+    </section>
+    <section id="learn" hidden>
+      <div class="card">
+        <div class="btns" style="justify-content:space-between;align-items:center"><button class="btn" id="stop" type="button">‹ Stop</button><span class="mut" id="left"></span></div>
+        <div class="prog" style="margin-top:12px"><i id="pbar"></i></div>
+        <div class="flash" id="flash" role="button" tabindex="0" aria-live="polite"><div class="front" id="ff"></div><div class="back" id="fb" hidden></div><div class="mut" id="tip">Tap or press <kbd>Space</kbd> to show the answer</div></div>
+        <div class="grade" id="grade" hidden><button class="btn" id="again" type="button">Again <kbd>1</kbd></button><button class="btn primary" id="good" type="button">Good <kbd>2</kbd></button></div>
+      </div>
+    </section>
+  </main>
+  <footer><span>Cards</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=2"></script>
+<script>
+'use strict';
+var KEY = 'crb.cards';
+var GAP = [0, 0, 1, 3, 7, 16]; // days until a card in box n comes back
+var $ = function (id) { return document.getElementById(id); };
+function day() { return Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000); } // today, local
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+var db = null;
+try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+if (!db || !Array.isArray(db.decks)) db = { decks: [sample()] };
+var deck = null, queue = [], done = 0, total = 0, showing = false;
+
+function sample() {
+  var pairs = [['France', 'Paris'], ['Japan', 'Tokyo'], ['Canada', 'Ottawa'], ['Australia', 'Canberra'], ['Brazil', 'Brasília'], ['Turkey', 'Ankara'], ['Kenya', 'Nairobi'], ['Norway', 'Oslo'], ['Egypt', 'Cairo'], ['Mexico', 'Mexico City']];
+  return { id: uid(), name: 'Capitals (example)', cards: pairs.map(function (p) { return { id: uid(), f: p[0], b: p[1], box: 1, due: 0 }; }) };
+}
+// "front ; back", tab or " - " separated; blank lines skipped
+function parseLines(text) {
+  return String(text).split(/\r?\n/).map(function (l) {
+    var m = l.split(/\t| ; |;| - /); if (m.length < 2) return null;
+    var f = m[0].trim(), b = m.slice(1).join(' ; ').trim(); return f && b ? { f: f, b: b } : null;
+  }).filter(Boolean);
+}
+// Leitner step: good moves up a box (max 5), again goes back to box 1 for today
+function grade(c, good, now) { c.box = good ? Math.min(5, c.box + 1) : 1; c.due = now + GAP[c.box]; return c; }
+console.assert(parseLines('a ; b\nc\td\n\nbad\ne - f').length === 3, 'parseLines');
+console.assert(grade({ box: 1 }, true, 100).due === 101 && grade({ box: 5 }, true, 100).due === 116 && grade({ box: 4 }, false, 100).due === 100, 'grade');
+
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Could not save: storage is full or blocked.'); } }
+function dueCount(d) { var n = day(); return d.cards.filter(function (c) { return c.due <= n; }).length; }
+function show(id) { ['home', 'deck', 'learn'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+
+function renderHome() {
+  var ul = $('decks'); ul.innerHTML = '';
+  if (!db.decks.length) ul.innerHTML = '<li class="empty">No decks yet. Make one, or import a file with one card per line.</li>';
+  db.decks.forEach(function (d) {
+    var li = document.createElement('li'); li.className = 'deck';
+    var g = document.createElement('div'); g.className = 'grow';
+    var b = document.createElement('b'); b.textContent = d.name;
+    var s = document.createElement('small'); var n = dueCount(d);
+    s.innerHTML = d.cards.length + ' cards · ' + (n ? '<span class="due">' + n + ' due</span>' : 'nothing due');
+    g.append(b, s);
+    var open = document.createElement('button'); open.className = 'btn'; open.type = 'button'; open.textContent = 'Open';
+    open.addEventListener('click', function () { openDeck(d); });
+    var go = document.createElement('button'); go.className = 'btn primary'; go.type = 'button'; go.textContent = 'Study'; go.disabled = !n;
+    go.addEventListener('click', function () { deck = d; startStudy(); });
+    li.append(g, open, go); ul.appendChild(li);
+  });
+}
+function openDeck(d) { deck = d; renderDeck(); show('deck'); }
+function renderDeck() {
+  $('dname').textContent = deck.name;
+  var n = dueCount(deck);
+  $('dstat').textContent = deck.cards.length + ' cards · ' + n + ' due today';
+  $('study').disabled = !n; $('study').textContent = n ? 'Study ' + n : 'Nothing due';
+  var bx = $('boxes'); bx.innerHTML = '';
+  for (var i = 1; i <= 5; i++) { var p = document.createElement('span'); p.className = 'pill'; p.textContent = 'Box ' + i + ': ' + deck.cards.filter(function (c) { return c.box === i; }).length; bx.appendChild(p); }
+  var ul = $('clist'); ul.innerHTML = '';
+  if (!deck.cards.length) ul.innerHTML = '<li class="empty">No cards yet.</li>';
+  deck.cards.forEach(function (c) {
+    var li = document.createElement('li'), g = document.createElement('div'), f = document.createElement('span'), b = document.createElement('small'), ed = document.createElement('button'), del = document.createElement('button');
+    g.className = 'grow'; f.textContent = c.f; b.textContent = c.b + ' · box ' + c.box; g.append(f, b);
+    ed.className = 'x'; ed.type = 'button'; ed.textContent = '✎'; ed.setAttribute('aria-label', 'Edit ' + c.f);
+    ed.addEventListener('click', async function () { var nf = await CRB.ask('Front', c.f); if (nf == null) return; var nb = await CRB.ask('Back', c.b); if (nb == null) return; if (nf.trim() && nb.trim()) { c.f = nf.trim(); c.b = nb.trim(); persist(); renderDeck(); } });
+    del.className = 'x'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + c.f);
+    del.addEventListener('click', function () { if (!confirm('Delete the card “' + c.f + '”?')) return; deck.cards = deck.cards.filter(function (x) { return x !== c; }); persist(); renderDeck(); });
+    li.append(g, ed, del); ul.appendChild(li);
+  });
+}
+function addCards(list) { list.forEach(function (p) { deck.cards.push({ id: uid(), f: p.f, b: p.b, box: 1, due: 0 }); }); persist(); renderDeck(); }
+
+function startStudy() {
+  var n = day();
+  queue = deck.cards.filter(function (c) { return c.due <= n; }).sort(function () { return Math.random() - 0.5; });
+  total = queue.length; done = 0;
+  if (!total) return;
+  show('learn'); next();
+}
+function next() {
+  $('pbar').style.width = (100 * done / total) + '%';
+  if (!queue.length) {
+    $('ff').textContent = 'Done for today!'; $('fb').hidden = true; $('grade').hidden = true;
+    $('tip').textContent = total + ' cards reviewed. Come back tomorrow.'; $('left').textContent = ''; showing = null; return;
+  }
+  var c = queue[0]; showing = false;
+  $('ff').textContent = c.f; $('fb').textContent = c.b; $('fb').hidden = true; $('grade').hidden = true;
+  $('tip').hidden = false; $('tip').textContent = 'Tap or press Space to show the answer';
+  $('left').textContent = queue.length + ' left';
+}
+function reveal() { if (showing !== false) return; showing = true; $('fb').hidden = false; $('tip').hidden = true; $('grade').hidden = false; $('good').focus(); }
+function answer(good) {
+  if (!showing) return;
+  var c = queue.shift(); grade(c, good, day()); persist();
+  if (good) done++; else queue.push(c); // a missed card comes again in this session
+  next();
+}
+
+$('newDeck').addEventListener('click', async function () { var n = await CRB.ask('Name of the new deck'); if (!n || !n.trim()) return; var d = { id: uid(), name: n.trim(), cards: [] }; db.decks.push(d); persist(); openDeck(d); $('cf').focus(); });
+$('importFile').addEventListener('click', function () {
+  CRB.open('.txt,.csv,.tsv,text/plain', function (text, name) {
+    var list = parseLines(text);
+    if (!list.length) { alert('No cards found. Use one card per line: front ; back'); return; }
+    var d = { id: uid(), name: name.replace(/\.[^.]+$/, ''), cards: [] }; db.decks.push(d); deck = d; addCards(list); openDeck(d);
+  });
+});
+$('back').addEventListener('click', function () { renderHome(); show('home'); });
+$('study').addEventListener('click', startStudy);
+$('addCard').addEventListener('submit', function (e) {
+  e.preventDefault(); var f = $('cf').value.trim(), b = $('cb').value.trim(); if (!f || !b) return;
+  addCards([{ f: f, b: b }]); $('cf').value = ''; $('cb').value = ''; $('cf').focus(); $('cmsg').textContent = 'Added “' + f + '”.';
+});
+$('addBulk').addEventListener('click', function () { var l = parseLines($('bulk').value); if (!l.length) { $('cmsg').textContent = 'No lines in the form front ; back found.'; return; } addCards(l); $('bulk').value = ''; $('cmsg').textContent = 'Added ' + l.length + ' cards.'; });
+$('exportDeck').addEventListener('click', function () { CRB.save(deck.name + '.txt', deck.cards.map(function (c) { return c.f + ' ; ' + c.b; }).join('\n')); });
+$('renameDeck').addEventListener('click', async function () { var n = await CRB.ask('New name', deck.name); if (n && n.trim()) { deck.name = n.trim(); persist(); renderDeck(); } });
+$('resetDeck').addEventListener('click', function () { if (!confirm('Put every card back in box 1, due today?')) return; deck.cards.forEach(function (c) { c.box = 1; c.due = 0; }); persist(); renderDeck(); });
+$('delDeck').addEventListener('click', function () { if (!confirm('Delete the deck “' + deck.name + '” and its ' + deck.cards.length + ' cards? This cannot be undone.')) return; db.decks = db.decks.filter(function (d) { return d !== deck; }); persist(); renderHome(); show('home'); });
+$('stop').addEventListener('click', function () { renderDeck(); show('deck'); });
+$('flash').addEventListener('click', reveal);
+$('again').addEventListener('click', function () { answer(false); });
+$('good').addEventListener('click', function () { answer(true); });
+document.addEventListener('keydown', function (e) {
+  if ($('learn').hidden || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === ' ' || e.key === 'Enter') { if (showing === false) { e.preventDefault(); reveal(); } }
+  else if (e.key === '1') answer(false);
+  else if (e.key === '2') answer(true);
+});
+renderHome();
+</script>
+</body>
+</html>
