@@ -47,6 +47,40 @@ async function check(fetchFn, current) {
 
 const q = (s) => "'" + String(s).replace(/'/g, "''") + "'"; // PowerShell single-quoted string
 
+// "upload crimson": put the newest Crimson from GitHub into <folder>\Crimson (a USB stick or any
+// folder the user picked in the Windows folder dialog). Unpacked beside the zip first, then copied.
+async function copyLatest(fetchFn, folder) {
+  if (process.platform !== 'win32') throw new Error('This works in the Windows app only');
+  if (!folder || !path.isAbsolute(folder)) throw new Error('Pick a folder');
+  const res = await fetchFn(API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Crimson' } });
+  if (!res.ok) throw new Error('GitHub did not answer (' + res.status + '). Try again later.');
+  const latest = pickLatest(await res.json());
+  if (!latest) throw new Error('No Crimson release found on GitHub.');
+  const dl = await fetchFn(latest.url, { headers: { 'User-Agent': 'Crimson' } });
+  if (!dl.ok) throw new Error('Download failed (' + dl.status + ')');
+  const buf = Buffer.from(await dl.arrayBuffer());
+  if (buf.length < 1e6 || buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error('The download is not a Crimson zip');
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'crimson-copy-'));
+  const dest = path.join(folder, 'Crimson');
+  try {
+    const zip = path.join(work, 'Crimson.zip');
+    fs.writeFileSync(zip, buf);
+    const script = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'\n" +
+      `Expand-Archive -Path ${q(zip)} -DestinationPath ${q(path.join(work, 'new'))} -Force\n` +
+      `if (-not (Test-Path ${q(path.join(work, 'new', 'Crimson.exe'))})) { throw 'Crimson.exe missing in the zip' }\n` +
+      `New-Item -ItemType Directory -Path ${q(dest)} -Force | Out-Null\n` +
+      `Copy-Item -Path ${q(path.join(work, 'new', '*'))} -Destination ${q(dest)} -Recurse -Force`;
+    await new Promise((resolve, reject) => execFile('powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
+      { windowsHide: true, timeout: 10 * 60000 },
+      (err, out, stderr) => (err ? reject(new Error(String(stderr || err.message).trim().split(/\r?\n/)[0] || 'Copy failed')) : resolve())));
+    if (!fs.existsSync(path.join(dest, 'Crimson.exe'))) throw new Error('Copy failed: Crimson.exe is not in ' + dest);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true }); // our own temp folder only
+  }
+  return { version: latest.version, folder: dest };
+}
+
 async function install(fetchFn, app) {
   if (!found) throw new Error('Check for updates first');
   if (process.platform !== 'win32') throw new Error('Updating works in the Windows app only');
@@ -88,4 +122,4 @@ async function install(fetchFn, app) {
   return { version: found.version };
 }
 
-module.exports = { check, install, _test: { isNewer, pickLatest, q } };
+module.exports = { check, install, copyLatest, _test: { isNewer, pickLatest, q } };

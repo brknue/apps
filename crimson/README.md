@@ -9,7 +9,7 @@ A Windows app (Android later). It opens on a big eye drawn in coloured letters t
 | **Research** | the 14 papers from [brknue/research](https://github.com/brknue/research), each as *paper* or *easy explained*; tools (Plain Wiki, Know); Explore (Seltene Erden, Genetik verstehen, periodic table, night sky, brain, heart, organs, countries) |
 | **Homepage** | every CRB site (plain, Learning, Games, Research, Websites, Apps, Crimson, CrbHub), the GitHub repositories, and **Check for updates** (asks GitHub for the newest release; *Update now* downloads it, closes Crimson, installs it and starts it again) |
 
-Clicking a menu entry pushes the others back and opens its sub menu; the small arrow (◀) next to it, or <kbd>Esc</kbd>, closes it. <kbd>Esc</kbd> on the main menu goes back to the eye. <kbd>Enter</kbd> on the eye opens the menu; the arrow keys move through it. The **search** line under the menus (or <kbd>/</kbd>) finds any entry in all four menus. <kbd>F11</kbd> toggles full screen.
+Clicking a menu entry pushes the others back and opens its sub menu; the small arrow (◀) next to it, or <kbd>Esc</kbd>, closes it. <kbd>Esc</kbd> on the main menu goes back to the eye. <kbd>Enter</kbd> on the eye opens the menu; the arrow keys move through it. The **search** line under the menus (or <kbd>/</kbd>) finds any entry in all four menus. **upload crimson** (above the search) puts the newest Crimson from GitHub onto a USB stick, or into any folder you pick. <kbd>F11</kbd> toggles full screen.
 
 ## Get the app
 

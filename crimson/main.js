@@ -3,7 +3,7 @@
 // The renderer is sandboxed with no Node access; it can only call the fixed, validated
 // IPC functions below (see preload.js).
 
-const { app, BrowserWindow, ipcMain, shell, Menu, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net, dialog } = require('electron');
 const path = require('path');
 const system = require('./src/system');
 const links = require('./src/links');
@@ -87,6 +87,17 @@ app.whenReady().then(() => {
   handle('tool:run', (id, choice) => tools.runTool(String(id), String(choice)));
   handle('update:check', () => update.check(net.fetch, app.getVersion()));
   handle('update:install', () => update.install(net.fetch, app));
+  // upload crimson: the user picks the folder (opens on a USB stick when one is plugged in)
+  handle('usb:crimson', async () => {
+    const drives = await system.listUsbDrives().catch(() => []);
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Where should Crimson go?', buttonLabel: 'Put Crimson here',
+      defaultPath: drives[0] ? drives[0].drive + '\\' : app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return update.copyLatest(net.fetch, r.filePaths[0]);
+  });
   createWindow();
 });
 

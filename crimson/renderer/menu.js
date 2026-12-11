@@ -245,6 +245,28 @@
     p.append(bar);
   }
 
+  // "upload crimson": the newest Crimson from GitHub onto a USB stick (or a folder the user picks)
+  async function uploadPanel() {
+    closeSub();
+    const p = panel('Upload Crimson');
+    if (!desktop) {
+      p.append(el('p', 'dim', 'This puts the newest Crimson onto a USB stick. It works in the Windows app; here you can download it.'));
+      const bar = el('div', 'bar'); bar.append(btn('Download Crimson', 'act', () => openLink('https://brknue.github.io/apps/crimson/'))); p.append(bar);
+      return;
+    }
+    const out = el('p', 'dim', 'Pick the USB stick (or any folder) in the window that opens…');
+    p.append(out);
+    let r;
+    try {
+      const pending = api.uploadCrimson();
+      setTimeout(() => { if (out.isConnected && !r) out.textContent = 'Downloading the newest Crimson from GitHub and copying it… (about 150 MB)'; }, 4000);
+      r = await pending;
+    } catch (e) { out.remove(); showError(e); return; }
+    if (!r) { out.textContent = 'Nothing copied.'; return; }
+    out.remove();
+    p.append(el('p', 'ok', 'Crimson ' + r.version + ' is now in ' + r.folder), el('p', 'dim', 'On any Windows PC: open that folder and start Crimson.exe. Nothing needs to be installed.'));
+  }
+
   // ---------- sub menus ----------
   // Entries with a group get a small heading whenever the group changes.
   const BUILT_IN = [
@@ -366,6 +388,9 @@
       item.append(back, label);
       mainEl.append(item);
     }
+    const up = el('div', 'item find upload');
+    up.append(btn('upload crimson', 'upbtn', uploadPanel));
+    mainEl.append(up);
     const item = el('div', 'item find');
     findEl = el('input');
     findEl.type = 'search'; findEl.placeholder = 'search'; findEl.setAttribute('aria-label', 'Search all menus');

@@ -15,4 +15,5 @@ contextBridge.exposeInMainWorld('crb', {
   windowsReset: call('win:reset'),
   tools: { run: call('tool:run') },
   update: { check: call('update:check'), install: call('update:install') },
+  uploadCrimson: call('usb:crimson'),
 });

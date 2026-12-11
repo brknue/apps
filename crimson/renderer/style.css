@@ -129,3 +129,9 @@ button:focus-visible { text-shadow: 0 0 14px rgba(255, 150, 60, .9); }
 .find input:focus { border-bottom-color: #ff9a50; }
 .find input::-webkit-search-cancel-button { display: none; }
 .sub > .note { font-size: 1em; }
+
+/* "upload crimson" line above the search line */
+.item.upload { margin-top: .5em; }
+.item.upload + .item.find { margin-top: .1em; }
+.upbtn { font-size: .4em; color: #8a8a8a; letter-spacing: .2em; padding: .25em 0; transition: color .2s, text-shadow .2s; }
+.upbtn:hover, .upbtn:focus-visible { color: #fff; text-shadow: 0 0 14px rgba(255, 150, 60, .8); }
