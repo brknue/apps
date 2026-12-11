@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Crimson — an eye made of letters that follows your mouse. Click the iris to open a menu with a PC optimizer, apps, research and homepages. Windows app.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#000000">
+<title>Crimson — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:#eee;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.06em;text-decoration:none}
+.right{display:flex;gap:8px;flex-wrap:wrap}
+.navbtn{height:40px;border:1px solid #2a2a2a;border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+.hero{padding:28px 0 8px;background:radial-gradient(circle at 0 0,rgba(255,140,50,.16),transparent 45%)}
+h1{font-size:clamp(36px,8vw,56px);margin:0 0 6px;font-weight:300;letter-spacing:.01em}
+.tag{color:#bbb;font-size:18px;margin:0 0 18px;max-width:60ch}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.actions a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #2a2a2a;border-radius:10px;text-decoration:none;font-weight:600}
+.actions a.primary{background:#eee;color:#000;border-color:#eee}
+@media (hover:hover){.navbtn:hover,.actions a:hover{background:#111}.actions a.primary:hover{background:#fff}}
+.plat{color:#8a8a8a;font-size:13px}
+h2{font-weight:400;font-size:22px;margin:34px 0 10px}
+dl{margin:0}dt{color:#fff;margin-top:12px}dd{margin:2px 0 0;color:#9a9a9a}
+pre{background:#0d0d0d;border:1px solid #222;border-radius:10px;padding:14px;overflow:auto;font-size:13px;color:#ddd;white-space:pre}
+footer{color:#8a8a8a;font-size:13px;padding:30px 0 8px;display:flex;gap:14px;flex-wrap:wrap}
+:focus-visible{outline:2px solid #ff9a50;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/research/">Research</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Crimson</h1>
+      <p class="tag">An eye made of letters follows your mouse. Click the iris: you fall into the pupil, an orange light comes up and the menu appears.</p>
+      <div class="actions">
+        <a class="primary" href="https://github.com/brknue/apps/releases/download/crimson-v1.0.0/Crimson-Windows-1.0.0.zip">Download for Windows</a>
+        <a href="renderer/">Try it in the browser</a>
+        <a href="https://github.com/brknue/apps/tree/main/crimson" rel="noopener">GitHub</a>
+      </div>
+      <p class="plat">Windows · Android coming later · in the browser only the links work</p>
+    </section>
+
+    <h2>The menu</h2>
+    <dl>
+      <dt>Processes</dt><dd>PC optimizer (temp files, caches, recycle bin), put the optimizer on a USB stick, running processes, PC report, and a shortcut to Windows’ own “Reset this PC”.</dd>
+      <dt>Apps</dt><dd>CrbHub and CrbPDF (started if installed), games, learning tools and the other CRB projects.</dd>
+      <dt>Research</dt><dd>All research papers, each as the full paper or easy explained.</dd>
+      <dt>Homepage</dt><dd>Every CRB site and GitHub.</dd>
+    </dl>
+
+    <h2>Install with a desktop shortcut</h2>
+    <p class="plat">Paste into PowerShell (Windows key → type PowerShell → Enter). It downloads the release from GitHub into your user folder and puts Crimson on your desktop — no admin needed.</p>
+    <pre>$v='1.0.0'; $d="$env:LOCALAPPDATA\Programs\Crimson"; $z="$env:TEMP\Crimson.zip"
+Invoke-WebRequest "https://github.com/brknue/apps/releases/download/crimson-v$v/Crimson-Windows-$v.zip" -OutFile $z
+Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; Expand-Archive $z $d -Force; Remove-Item $z
+$s=(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\Crimson.lnk")
+$s.TargetPath="$d\Crimson.exe"; $s.WorkingDirectory=$d; $s.Save()</pre>
+    <p class="plat">Windows may warn once because the app isn’t code-signed: More info → Run anyway.</p>
+  </main>
+  <footer><span>Crimson</span><span>Made by CRB with Claude.</span></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,49 @@
+# Crimson
+
+A Windows app (Android later). It opens on a big eye drawn in coloured letters that follows your mouse. Click the iris: you fall into the pupil, everything goes black, a faint orange light comes up in the upper left and the menu appears one entry at a time, as plain white text with no frames:
+
+| Menu | Inside |
+|---|---|
+| **Processes** | **Optimize this PC** (pick: temp files older than a day, thumbnail cache, DNS cache, recycle bin, Windows Disk Cleanup) · **Optimizer on USB stick** (pick a stick, Crimson copies a `CRB-Optimizer` folder there; on any PC double-click `Start-Optimizer.bat`) · **Running processes** (biggest 40, end one; core Windows processes are protected) · **PC report** (Windows, CPU, memory, disks, startup apps) · **Reset Windows** (opens Windows' own *Reset this PC*) |
+| **Apps** | CrbHub and CrbPDF (started if installed, otherwise their download page), CrbG games, Learning, Rookstorm, DIYLab, Pixel Studio, Trailplan, Daily, Fuel Check, Anatomy 3D, Physica |
+| **Research** | the 14 papers from [brknue/research](https://github.com/brknue/research), each as *paper* or *easy explained*, plus Plain Wiki and Know |
+| **Homepage** | plain, Learning, Games, Research, Websites, GitHub |
+
+Clicking a menu entry pushes the others back and opens its sub menu; the small arrow (◀) next to it, or <kbd>Esc</kbd>, closes it. <kbd>Esc</kbd> on the main menu goes back to the eye. <kbd>F11</kbd> toggles full screen.
+
+## Get the app
+
+- **Download:** [Crimson-Windows-1.0.0.zip](https://github.com/brknue/apps/releases/download/crimson-v1.0.0/Crimson-Windows-1.0.0.zip) — unzip anywhere, start `Crimson.exe` (Windows may warn once because the app isn't signed: *More info → Run anyway*).
+- **Install with a desktop shortcut:** the PowerShell lines on https://brknue.github.io/apps/crimson/ download it into `%LOCALAPPDATA%\Programs\Crimson` and put Crimson on your desktop.
+- **Try it in the browser:** https://brknue.github.io/apps/crimson/renderer/ (only the links work there).
+- **New version:** bump `version` in `package.json` and push a tag `crimson-vX.Y.Z`; `.github/workflows/crimson.yml` builds it on Windows and attaches the zip to a release.
+
+Build it yourself:
+
+```bash
+cd crimson
+npm install
+npm start           # run from source
+npm test            # safety checks
+npm run package     # dist/Crimson-win32-x64/Crimson.exe
+```
+
+## What it will and won't do
+
+- The optimizer only deletes files inside folders named `Temp` (older than one day), the thumbnail cache, the DNS cache, and — only when you tick it — the recycle bin. Documents, pictures and programs are never touched; nothing is installed or uploaded.
+- The USB copy only writes to drives Windows reports as removable, checked again right before copying.
+- **Wiping the whole PC is left to Windows.** Crimson does not erase disks itself: *Reset Windows* opens *Settings → System → Recovery → Reset this PC*, where you choose *Remove everything*; Windows shows what will be erased and asks before it starts.
+- Links open in your normal browser and only go to `brknue.github.io` or `github.com/brknue`.
+- The page has no Node access (sandboxed, context isolation, strict CSP); it can only call the few functions in `preload.js`, and `main.js` checks each call. The packaged exe has Electron's fuses set (no Node mode, no `--inspect`, only its own integrity-checked `app.asar`).
+
+## Files
+
+- `renderer/eye.js` — the eye: painted on a hidden canvas each frame, then drawn as one coloured character per cell
+- `renderer/menu.js`, `style.css` — the black screen, the orange light and the menus
+- `renderer/data.js` — what Apps / Research / Homepage list
+- `main.js`, `preload.js`, `src/` — the window and the Windows actions
+- `optimizer/` — the stand-alone optimizer that also goes onto USB sticks
+
+## Android
+
+The whole interface is a plain web page (`renderer/`), so an Android version can wrap it (for example with Capacitor, as CrbPDF does). Without the Windows part, Apps, Research and Homepage work and the Processes tools say they need the PC app.

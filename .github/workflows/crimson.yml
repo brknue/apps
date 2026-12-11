@@ -1,0 +1,66 @@
+name: Crimson – build Windows app
+
+# Push a tag crimson-vX.Y.Z to build Crimson on Windows and attach
+# Crimson-Windows-X.Y.Z.zip to a GitHub release. Other pushes to crimson/ only build and check.
+on:
+  push:
+    tags: ['crimson-v*']
+    paths: ['crimson/**', '.github/workflows/crimson.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: crimson
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crimson/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Optimizer script parses and runs (read-only tasks)
+        shell: pwsh
+        run: |
+          $f = 'optimizer/CRB-Optimizer.ps1'; $tokens = $null; $errs = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tokens, [ref]$errs)
+          if ($errs) { $errs; exit 1 }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f -Task report
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f -Task dns
+      - run: npm run package
+      - name: Zip
+        shell: pwsh
+        run: |
+          $v = node -p "require('./package.json').version"
+          New-Item -ItemType Directory out | Out-Null
+          7z a -tzip -mx=7 "out/Crimson-Windows-$v.zip" ./dist/Crimson-win32-x64/*
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: crimson/out/*.zip
+
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/crimson-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: art
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Crimson ${{ github.ref_name }}
+          body: |
+            **Crimson** — an eye made of letters that follows your mouse; click the iris for the menu (PC optimizer, optimizer onto a USB stick, processes, PC report, apps, research, homepages).
+
+            **Windows:** unzip `Crimson-Windows-*.zip` anywhere and start `Crimson.exe`, or use the PowerShell one-liner on https://brknue.github.io/apps/crimson/ to install it with a desktop shortcut. Windows may show a SmartScreen warning because the app is not code-signed: *More info → Run anyway*.
+          files: art/*.zip

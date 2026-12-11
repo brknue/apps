@@ -1,0 +1,298 @@
+'use strict';
+// The menu behind the eye: black screen, a faint orange light in the upper left,
+// then Processes / Apps / Research / Homepage appear one by one as plain white text.
+// Clicking one pushes the others back and opens its sub menu; the small arrow closes it.
+// All text is set with textContent (no innerHTML).
+
+(function () {
+  const D = window.CRB_DATA;
+  const api = window.crb || null;           // present in the desktop app (preload.js)
+  const desktop = !!(api && api.desktop);
+  const stage = document.getElementById('stage');
+  const mainEl = document.getElementById('main');
+  const subEl = document.getElementById('sub');
+  const panelEl = document.getElementById('panel');
+  const hint = document.getElementById('hint');
+  let timers = [];
+  let current = null;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function btn(text, cls, onClick) {
+    const b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function openLink(url) {
+    if (api) api.openLink(url).catch((e) => showError(e));
+    else window.open(url, '_blank', 'noopener');
+  }
+  function fmtSize(b) {
+    if (b >= 1e9) return (b / 1e9).toFixed(1) + ' GB';
+    if (b >= 1e6) return (b / 1e6).toFixed(0) + ' MB';
+    return Math.round(b / 1e3) + ' KB';
+  }
+  function cleanErr(e) { return String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
+
+  // ---------- panels (right of the sub menu) ----------
+  function panel(title) {
+    panelEl.replaceChildren();
+    panelEl.scrollTop = 0;
+    if (title) panelEl.append(el('h2', null, title));
+    return panelEl;
+  }
+  function showError(e) { panelEl.append(el('p', 'err', cleanErr(e))); }
+  function needsDesktop(p) {
+    if (desktop) return false;
+    p.append(el('p', 'dim', 'This works in the Windows app. Here in the browser only the links work.'));
+    return true;
+  }
+
+  function optimizerPanel() {
+    const p = panel('Optimize this PC');
+    p.append(el('p', 'dim', 'Clears junk Windows makes by itself. Your files and programs are never touched.'));
+    const tasks = [
+      ['temp', 'Temporary files older than one day', true],
+      ['thumbs', 'Thumbnail cache (Windows rebuilds it)', true],
+      ['dns', 'DNS cache', true],
+      ['recycle', 'Empty the recycle bin (cannot be undone)', false],
+      ['cleanmgr', 'Open Windows Disk Cleanup', false],
+    ];
+    const picked = new Set(tasks.filter((t) => t[2]).map((t) => t[0]));
+    const box = el('div');
+    for (const [id, label] of tasks) {
+      const b = btn(label, 'check' + (picked.has(id) ? ' on' : ''), () => {
+        if (picked.has(id)) picked.delete(id); else picked.add(id);
+        b.classList.toggle('on', picked.has(id));
+        b.setAttribute('aria-pressed', String(picked.has(id)));
+      });
+      b.setAttribute('aria-pressed', String(picked.has(id)));
+      box.append(b);
+    }
+    p.append(box);
+    if (needsDesktop(p)) return;
+    const out = el('div', 'out');
+    const run = btn('Run', 'act', async () => {
+      if (!picked.size) { out.textContent = 'Pick at least one.'; return; }
+      run.disabled = true; out.textContent = 'Working…';
+      try {
+        const lines = await api.optimizer.run([...picked]);
+        out.textContent = lines.join('\n') || 'Done.';
+      } catch (e) { out.textContent = ''; showError(e); }
+      run.disabled = false;
+    });
+    const bar = el('div', 'bar'); bar.append(run);
+    p.append(bar, out);
+  }
+
+  function usbPanel() {
+    const p = panel('Optimizer on a USB stick');
+    p.append(el('p', 'dim', 'Copies the optimizer onto a stick, so you can clean any Windows PC: open the stick there and double-click Start-Optimizer.bat.'));
+    if (needsDesktop(p)) return;
+    const list = el('div');
+    const out = el('div');
+    const bar = el('div', 'bar');
+    bar.append(btn('Refresh', 'act', load));
+    p.append(list, bar, out);
+
+    async function load() {
+      list.replaceChildren(el('p', 'dim', 'Looking for USB sticks…')); out.replaceChildren();
+      let drives;
+      try { drives = await api.usb.list(); } catch (e) { list.replaceChildren(); showError(e); return; }
+      list.replaceChildren();
+      if (!drives.length) { list.append(el('p', null, 'No USB stick found. Plug one in, then Refresh.')); return; }
+      list.append(el('p', 'dim', 'Pick the stick:'));
+      for (const d of drives) {
+        const row = el('div', 'row');
+        const name = d.drive + '  ' + (d.label || 'USB stick');
+        row.append(btn(name, 'act grow', () => confirmCopy(d)), el('span', 'num', fmtSize(d.free) + ' free of ' + fmtSize(d.size)));
+        list.append(row);
+      }
+    }
+    function confirmCopy(d) {
+      out.replaceChildren();
+      const q = el('p', null, 'Copy the folder CRB-Optimizer to ' + d.drive + '? Nothing else on the stick is changed.');
+      const bar2 = el('div', 'bar');
+      bar2.append(
+        btn('Copy', 'act', async () => {
+          out.replaceChildren(el('p', 'dim', 'Copying…'));
+          try {
+            const r = await api.usb.copy(d.drive);
+            out.replaceChildren(el('p', 'ok', 'Done: ' + r.folder), el('p', 'dim', 'On any PC: open the stick, open CRB-Optimizer, double-click Start-Optimizer.bat.'));
+          } catch (e) { out.replaceChildren(); showError(e); }
+        }),
+        btn('Cancel', 'act', () => out.replaceChildren()));
+      out.append(q, bar2);
+    }
+    load();
+  }
+
+  function processPanel() {
+    const p = panel('Running processes');
+    p.append(el('p', 'dim', 'The 40 programs using the most memory. Ending one closes it without saving.'));
+    if (needsDesktop(p)) return;
+    const list = el('div');
+    const bar = el('div', 'bar'); bar.append(btn('Refresh', 'act', load));
+    p.append(bar, list);
+    async function load() {
+      list.replaceChildren(el('p', 'dim', 'Loading…'));
+      let rows;
+      try { rows = await api.processes.list(); } catch (e) { list.replaceChildren(); showError(e); return; }
+      list.replaceChildren();
+      for (const r of rows) {
+        const row = el('div', 'row');
+        const name = el('span', 'grow', r.name + (r.title ? '  ·  ' + r.title : ''));
+        row.append(name, el('span', 'num', r.mb + ' MB'));
+        if (r.protected) row.append(el('span', 'num', 'Windows'));
+        else {
+          const end = btn('end', 'act', () => {
+            const keep = btn('keep', 'act', () => { yes.replaceWith(end); keep.remove(); });
+            const yes = btn('end ' + r.name + '?', 'act', async () => {
+              try { await api.processes.end(r.pid); row.remove(); } catch (e) { showError(e); }
+            });
+            end.replaceWith(yes); yes.after(keep);
+          });
+          row.append(end);
+        }
+        list.append(row);
+      }
+    }
+    load();
+  }
+
+  async function reportPanel() {
+    const p = panel('PC report');
+    if (needsDesktop(p)) return;
+    const out = el('div', 'out', 'Reading…');
+    p.append(out);
+    try { out.textContent = (await api.report()).join('\n'); } catch (e) { out.textContent = ''; showError(e); }
+  }
+
+  function resetPanel() {
+    const p = panel('Reset Windows');
+    p.append(
+      el('p', null, 'To wipe the whole PC clean, use the reset built into Windows: Recovery → Reset this PC → Remove everything.'),
+      el('p', 'dim', 'Windows shows what will be erased and asks before it starts. Back up your files first; afterwards Windows is like new and your files and apps are gone.'),
+      el('p', 'dim', 'Crimson never erases anything by itself; this only opens the Windows page.'));
+    if (needsDesktop(p)) return;
+    const bar = el('div', 'bar');
+    bar.append(btn('Open Recovery settings', 'act', () => api.windowsReset().catch(showError)));
+    p.append(bar);
+  }
+
+  // ---------- sub menus ----------
+  const SUBS = {
+    Processes: () => [
+      { label: 'Optimize this PC', note: 'temp files, caches, recycle bin', open: optimizerPanel },
+      { label: 'Optimizer on USB stick', note: 'pick a stick, put it on there', open: usbPanel },
+      { label: 'Running processes', note: 'see and end what uses memory', open: processPanel },
+      { label: 'PC report', note: 'Windows, disks, startup apps', open: reportPanel },
+      { label: 'Reset Windows', note: 'wipe the PC with Windows’ own reset', open: resetPanel },
+    ],
+    Apps: () => D.apps.map((a) => ({
+      label: a.name, note: a.note,
+      run: async () => {
+        if (a.launch && desktop) {
+          try {
+            const r = await api.launchApp(a.launch);
+            if (r.started) return;
+          } catch (e) { /* not installed: fall back to the download page */ }
+        }
+        openLink(a.url);
+      },
+    })),
+    Research: () => [
+      ...D.research.papers.map((x) => ({ label: x.t, note: x.s, links: [['paper', x.p], ['easy explained', x.e]] })),
+      ...D.research.tools.map((x, i) => ({ label: x.name, note: x.note, run: () => openLink(x.url), gap: i === 0 })),
+    ],
+    Homepage: () => D.homepages.map((h) => ({ label: h.name, note: h.note, run: () => openLink(h.url) })),
+  };
+
+  function openSub(name, itemEl) {
+    if (current === name) return closeSub();
+    current = name;
+    for (const it of mainEl.children) {
+      it.classList.toggle('active', it === itemEl);
+      it.classList.toggle('pushed', it !== itemEl);
+    }
+    subEl.replaceChildren(); panel(null);
+    SUBS[name]().forEach((s, i) => {
+      const w = el('div', 'sub-item' + (s.gap ? ' gap' : ''));
+      w.style.animationDelay = (120 + i * 55) + 'ms';
+      const b = btn(s.label, null, () => {
+        for (const o of subEl.querySelectorAll('button.on')) o.classList.remove('on');
+        if (s.open) { b.classList.add('on'); s.open(); }
+        else if (s.run) s.run();
+        else if (s.links) openLink(s.links[0][1]);
+      });
+      w.append(b);
+      if (s.note) w.append(el('span', 'note', s.note));
+      if (s.links) {
+        const l = el('span', 'links');
+        for (const [t, u] of s.links) l.append(btn(t, null, () => openLink(u)));
+        w.append(l);
+      }
+      subEl.append(w);
+    });
+    subEl.scrollTop = 0;
+  }
+
+  function closeSub() {
+    current = null;
+    for (const it of mainEl.children) it.classList.remove('active', 'pushed');
+    subEl.replaceChildren(); panel(null);
+  }
+
+  function buildMain() {
+    mainEl.replaceChildren();
+    for (const name of ['Processes', 'Apps', 'Research', 'Homepage']) {
+      const item = el('div', 'item');
+      const back = btn('◀', 'back', (e) => { e.stopPropagation(); closeSub(); });
+      back.setAttribute('aria-label', 'Close ' + name);
+      back.tabIndex = -1;
+      const label = btn(name, 'label', () => openSub(name, item));
+      item.append(back, label);
+      mainEl.append(item);
+    }
+  }
+
+  // ---------- flow ----------
+  function showMenu() {
+    window.CrbEye.stop();
+    clearTimers();
+    buildMain(); closeSub();
+    stage.classList.remove('lit', 'leaving');
+    stage.hidden = false;
+    later(() => stage.classList.add('lit'), 500);
+    [...mainEl.children].forEach((it, i) => later(() => it.classList.add('in'), 1300 + i * 260));
+    later(() => { const f = mainEl.querySelector('.label'); if (f) f.focus({ preventScroll: true }); }, 2400);
+  }
+
+  function backToEye() {
+    clearTimers();
+    stage.classList.add('leaving');
+    later(() => { stage.hidden = true; closeSub(); startEye(); }, 600);
+  }
+
+  function startEye() {
+    hint.classList.remove('show');
+    later(() => hint.classList.add('show'), 5000);
+    window.CrbEye.start(showMenu);
+  }
+
+  document.addEventListener('eye:zoom', () => { clearTimers(); hint.classList.remove('show'); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || stage.hidden) return;
+    if (current) closeSub(); else backToEye();
+  });
+
+  startEye();
+})();
