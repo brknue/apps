@@ -7,7 +7,8 @@
   const cv = document.getElementById('map'), cx = cv.getContext('2d');
   const $ = (id) => document.getElementById(id);
   let W = 0, H = 0, dpr = 1, notes = [], byTitle = new Map(), cats = [], data = null, dust = [];
-  const view = { yaw: 0.6, pitch: 0.12, dist: 30 };            // camera orbit around the black hole
+  const view = { yaw: 0.6, pitch: 0.12, dist: 30, t: [0, 0, 0] }; // camera orbit around a target (the black hole at first)
+  let goal = null;                                                // { t, dist } the camera glides to (fly to a star, Home)
   let spin = true, hover = null, selected = null, last = 0, fps = 60, frames = 0, fpsT = 0, cam = null;
   const hasSky = window.Sky && window.Sky.init(document.getElementById('sky'));
 
@@ -44,8 +45,9 @@
   // camera basis, identical to the shader's: forward looks at the hole, focal 1.6
   function camera() {
     const cp = Math.cos(view.pitch);
-    const pos = [Math.sin(view.yaw) * cp * view.dist, Math.sin(view.pitch) * view.dist, Math.cos(view.yaw) * cp * view.dist];
-    const len = Math.hypot(...pos), f = pos.map((v) => -v / len);
+    const off = [Math.sin(view.yaw) * cp * view.dist, Math.sin(view.pitch) * view.dist, Math.cos(view.yaw) * cp * view.dist];
+    const pos = off.map((v, i) => v + view.t[i]);
+    const len = Math.hypot(...off), f = off.map((v) => -v / len);
     let r = [-f[2], 0, f[0]]; const rl = Math.hypot(...r); r = r.map((v) => v / rl);      // cross(f, up)
     const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; // cross(r, f)
     return { pos, f, r, u, focal: 1.6 };
@@ -56,7 +58,7 @@
     if (zf < 0.5) return null;
     const sx = (d[0] * cam.r[0] + d[1] * cam.r[1] + d[2] * cam.r[2]) / zf * cam.focal;
     const sy = (d[0] * cam.u[0] + d[1] * cam.u[1] + d[2] * cam.u[2]) / zf * cam.focal;
-    return { x: W / 2 + sx * H, y: H / 2 - sy * H, k: view.dist / zf };
+    return { x: W / 2 + sx * H, y: H / 2 - sy * H, k: Math.min(30, view.dist / zf) };
   }
 
   function frame(t) {
@@ -64,6 +66,11 @@
     const dt = last ? Math.min(50, t - last) : 16; last = t;
     frames++; if (t - fpsT > 1000) { fps = frames; frames = 0; fpsT = t; $('who').textContent = (data ? data.name : '') + '  ·  ' + fps + ' fps'; }
     if (spin && !drag) view.yaw += dt * 0.00004;
+    if (goal) { // glide: a bit closer each frame, done when there
+      const k = 1 - Math.pow(0.002, dt / 1000);
+      view.t = view.t.map((v, i) => v + (goal.t[i] - v) * k); view.dist += (goal.dist - view.dist) * k;
+      if (Math.hypot(...view.t.map((v, i) => v - goal.t[i])) < 0.01 && Math.abs(view.dist - goal.dist) < 0.01) goal = null;
+    }
     cam = camera();
     if (hasSky) window.Sky.draw(t, cam);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -122,12 +129,20 @@
     return best;
   }
   let drag = null;
-  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, moved: false }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, t: view.t.slice(), pan: e.button === 2 || e.shiftKey, moved: false };
+    goal = null; cv.setPointerCapture(e.pointerId);
+  });
   cv.addEventListener('pointermove', (e) => {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; cv.classList.add('drag'); }
-      view.yaw = drag.yaw - dx * 0.005; view.pitch = Math.max(0.04, Math.min(1.25, drag.pitch + dy * 0.004)); return;
+      if (drag.pan) { // slide the target in the screen plane, faster when zoomed out
+        const k = view.dist / (H * cam.focal);
+        view.t = drag.t.map((v, i) => v - cam.r[i] * dx * k + cam.u[i] * dy * k);
+      } else { view.yaw = drag.yaw - dx * 0.005; view.pitch = Math.max(-1.25, Math.min(1.25, drag.pitch + dy * 0.004)); }
+      return;
     }
     hover = nearest(e.clientX, e.clientY);
     const tip = $('tip');
@@ -139,8 +154,9 @@
     if (!moved) { const n = nearest(e.clientX, e.clientY); if (n) openNote(n); }
   });
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 / 1.1 : 1.1); }, { passive: false });
-  const zoomBy = (f) => { view.dist = Math.max(9, Math.min(80, view.dist * f)); };
-  const resetView = () => { view.yaw = 0.6; view.pitch = 0.12; view.dist = 30; selected = null; };
+  const zoomBy = (f) => { goal = null; view.dist = Math.max(2.5, Math.min(90, view.dist * f)); };
+  const flyTo = (n) => { goal = { t: [n.x, n.y, n.z], dist: 7 }; };
+  const resetView = () => { goal = { t: [0, 0, 0], dist: 30 }; view.pitch = 0.12; selected = null; };
   $('zin').onclick = () => zoomBy(0.8); $('zout').onclick = () => zoomBy(1.25); $('reset').onclick = resetView; $('home').onclick = resetView;
   $('pause').onclick = function () { spin = !spin; this.textContent = spin ? '❚❚' : '▶'; this.setAttribute('aria-label', spin ? 'Pause rotation' : 'Resume rotation'); };
   $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
@@ -191,7 +207,7 @@
   }
   const art = () => $('note');
   function openNote(n, keepSearch) {
-    selected = n; showPanel(true); if (!keepSearch) fillPick(notes);
+    selected = n; flyTo(n); showPanel(true); if (!keepSearch) fillPick(notes);
     art().innerHTML = `<span class="tag">${esc(n.category)}</span><h2>${esc(n.title)}</h2><p class="dim">Updated ${esc(new Date(n.mtime).toLocaleDateString())} · ${ago(n.mtime)}</p>` +
       '<div class="row"><button type="button" class="pbtn" id="editBtn">Edit</button><button type="button" class="pbtn" id="fileBtn">Open file ↗</button></div>' +
       md(n.body.replace(/^#\s+.*\n?/, ''));
