@@ -1,0 +1,55 @@
+{
+  "name": "secondbrain",
+  "productName": "SecondBrain",
+  "version": "1.0.0",
+  "description": "A map of your notes, with Claude and Codex connected.",
+  "main": "main.js",
+  "private": true,
+  "author": "brknue",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/unit.js",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "^38.8.6",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.brknue.secondbrain",
+    "productName": "SecondBrain",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "brain.js",
+      "mcp.js",
+      "renderer/**",
+      "build/icon.png",
+      "package.json",
+      "mcp-cli.js"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Second Brain",
+      "artifactName": "SecondBrain-Setup-${version}.exe"
+    },
+    "asarUnpack": [
+      "mcp-cli.js",
+      "mcp.js",
+      "brain.js",
+      "package.json"
+    ]
+  }
+}

@@ -151,6 +151,7 @@ const APPS = {
   crbhub: ['CrbHub', 'CrbHub.exe'],
   crbpdf: ['CrbPDF', 'CrbPDF.exe'],
   // Budget, Cards, Tasks, Calc: Windows installers from the webapps-v* release (per-user install)
+  secondbrain: ['SecondBrain', 'SecondBrain.exe'],
   budget: ['Budget', 'Budget.exe'],
   cards: ['Cards', 'Cards.exe'],
   tasks: ['Tasks', 'Tasks.exe'],

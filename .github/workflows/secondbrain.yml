@@ -1,0 +1,59 @@
+name: Second Brain – build Windows app
+
+# Push a tag secondbrain-vX.Y.Z (matching secondbrain/package.json) to build the installer
+# and attach SecondBrain-Setup-X.Y.Z.exe to a release.
+on:
+  push:
+    tags: ['secondbrain-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: secondbrain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: secondbrain/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Self-test the packaged app and its agent connection
+        shell: bash
+        run: |
+          exe="release/win-unpacked/SecondBrain.exe"
+          CRB_SMOKE=1 "$exe" | tee smoke.txt
+          grep -a "SMOKE Second Brain stars=" smoke.txt
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | ELECTRON_RUN_AS_NODE=1 "$exe" release/win-unpacked/resources/app.asar.unpacked/mcp-cli.js | tee mcp.txt
+          grep -a '"name":"write_note"' mcp.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: secondbrain/release/SecondBrain-Setup-*.exe
+
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/secondbrain-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: art
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Second Brain ${{ github.ref_name }}
+          body: |
+            **Second Brain** — your notes as a 3D map around a black hole. Notes are Markdown files in `Documents\Second Brain`; Claude Code and Codex can read and write them.
+
+            **Windows:** run `SecondBrain-Setup-*.exe` (installs for you, no admin, puts Second Brain on the desktop). Windows may warn once because it is not code-signed: *More info → Run anyway*. How to connect Claude and Codex: https://github.com/brknue/apps/tree/main/secondbrain
+          files: art/*.exe

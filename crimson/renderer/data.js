@@ -10,6 +10,7 @@ window.CRB_DATA = {
   apps: [
     { group: 'Desktop', name: 'CrbHub', note: 'privacy + security hub for Windows', launch: 'crbhub', url: 'https://github.com/brknue/crbhub' },
     { group: 'Desktop', name: 'CrbPDF', note: '124 PDF tools, offline', launch: 'crbpdf', url: 'https://github.com/brknue/apps/releases' },
+    { group: 'Install them', name: 'Second Brain', note: 'your notes as a 3D map, for Claude and Codex too', launch: 'secondbrain', url: SITE + 'apps/secondbrain/' },
     { group: 'Install them', name: 'Budget', note: 'income and spending by month', launch: 'budget', url: SITE + 'apps/budget/' },
     { group: 'Install them', name: 'Cards', note: 'flashcards that space themselves', launch: 'cards', url: SITE + 'apps/cards/' },
     { group: 'Install them', name: 'Tasks', note: 'to-dos with due dates and lists', launch: 'tasks', url: SITE + 'apps/tasks/' },
