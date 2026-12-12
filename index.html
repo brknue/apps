@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="/apps/intro/intro.js?v=3"></script>
+<script src="/apps/intro/intro.js?v=5"></script>
 <meta name="description" content="Apps by CRB — download them and run them on your own computer.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
@@ -59,7 +59,8 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
 @media (max-width:480px){.right{gap:6px}select{max-width:34vw}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="/apps/crb.css?v=4">
+<link rel="stylesheet" href="/apps/crb.css?v=5">
+<script defer src="/apps/directory.js?v=1"></script>
 </head>
 <body>
 <div class="wrap">
@@ -84,6 +85,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
   <main>
     <h1>Apps</h1>
     <p class="intro" data-t="intro"></p>
+    <div data-crb-filter="#apps" data-label="apps"></div>
     <ul class="apps" id="apps"></ul>
   </main>
 
@@ -102,6 +104,8 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
   'use strict';
   var I18N = window.CRB_APPS_I18N || { en: {} };
   var APPS = (window.CRB_APPS || []).slice();
+  APPS.push({ id:'team-generator', name:'Random Team Generator', url:'/Claude/team-generator/', plat:'Web', repo:'https://github.com/brknue/Claude/tree/main/team-generator',
+    standalone:true,desc:{en:'Shuffle names into teams, apply pairing rules and export a PDF.',de:'Namen nach Regeln auf Teams verteilen und als PDF speichern.',tr:'İsimleri kurallara göre takımlara ayır ve PDF olarak kaydet.'} });
   ((window.CRB_CATALOG || {}).apps || []).forEach(function (p) {
     if (!APPS.some(a => a.id === p.id)) APPS.push({
       id:p.id, name:p.name, url:p.open, plat:'Web', desc:p.desc,
@@ -135,7 +139,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
   function renderApps() {
     var ul = $('apps'); ul.innerHTML = '';
     APPS.forEach(function (a) {
-      var li = document.createElement('li'); li.className = 'app';
+      var li = document.createElement('li'); li.className = 'app'; li.dataset.key=a.id+' '+a.name;
       li.innerHTML =
         '<div class="top">' +
           (a.desc ? '' : '<img class="ico" src="' + esc(a.url) + 'icon.svg" alt="" width="44" height="44" onerror="this.style.display=\'none\'">') +
@@ -145,7 +149,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
         '<div class="row">' +
           '<a class="primary" href="' + esc(a.url) + '">' + esc(t('open')) + '</a>' +
           (a.repo ? '<a href="' + esc(a.repo) + '" rel="noopener">' + esc(t('github')) + '</a>' : '') +
-          (a.desc ? '<a href="/Claude/#' + esc(a.id) + '">' + esc(t('download')) + '</a>' : '') +
+          (a.desc && !a.standalone ? '<a href="/Claude/#' + esc(a.id) + '">' + esc(t('download')) + '</a>' : '') +
           (a.downloads && a.downloads.length ? '<div class="dl"><button type="button" aria-haspopup="true" aria-expanded="false">' + esc(t('download')) + ' <span aria-hidden="true">▾</span></button>' +
             '<div class="dlmenu" role="menu" hidden><div class="dlh">' + esc(t('dlChoose')) + '</div>' +
             a.downloads.map(function (d) { return '<a role="menuitem" href="' + esc(d.url) + '" rel="noopener">' + esc(t(d.k)) + '</a>'; }).join('') + '</div></div>' : '') +

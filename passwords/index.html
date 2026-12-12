@@ -6,12 +6,12 @@
 <meta name="description" content="Passwords — strong random passwords and PINs, made on your own device with the browser’s secure random generator. Nothing is sent or saved.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#030303">
 <title>Passwords — CRB</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
 <link rel="stylesheet" href="../tool.css?v=2">
-<link rel="stylesheet" href="../crb.css?v=3">
+<link rel="stylesheet" href="/apps/crb.css?v=5">
 <style>
 #pw{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:clamp(20px,5.4vw,30px);word-break:break-all;line-height:1.35;margin:4px 0 12px;user-select:all}
 .meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 6px}
@@ -24,6 +24,7 @@
 #more li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:4px 0;word-break:break-all}
 #more button{flex:none;min-height:38px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 12px;cursor:pointer}
 </style>
+<script defer src="/apps/directory.js?v=1"></script>
 </head>
 <body>
 <div class="wrap">

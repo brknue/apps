@@ -1,7 +1,131 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Second Brain — CRB</title><link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta http-equiv="refresh" content="0; url=https://github.com/brknue/apps/tree/main/secondbrain#readme">
-</head><body style="background:#000;color:#ddd;font:16px system-ui;padding:24px">
-<p>Second Brain: <a style="color:#fff" href="https://github.com/brknue/apps/releases/download/secondbrain-v1.1.1/SecondBrain-Setup-1.1.1.exe">download for Windows</a> · <a style="color:#fff" href="https://github.com/brknue/apps/tree/main/secondbrain#readme">how it works</a></p>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/apps/intro/intro.js?v=5"></script>
+<meta name="description" content="Map your Markdown notes in 3D with Second Brain for Windows.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#030303" id="themeColor">
+<title>Second Brain — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+/* Set theme before first paint to avoid a flash. */
+(function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = 'dark';
+  document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#666;--line:#e5e5e5;--hover:#f6f6f6;--btn:#111;--btnfg:#fff}
+[data-theme=dark]{--bg:#000;--fg:#eee;--mut:#9a9a9a;--line:#2a2a2a;--hover:#111;--btn:#eee;--btnfg:#000}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.logo{font-weight:800;font-size:20px;letter-spacing:.06em;text-decoration:none}
+.right{display:flex;align-items:center;gap:8px}
+select,.iconbtn{height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;cursor:pointer}
+select{max-width:46vw}
+.iconbtn{width:40px;padding:0;display:inline-grid;place-items:center}
+.navbtn{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+.navbtn:hover{background:var(--hover)}
+.search{width:100%;height:46px;border:1px solid var(--line);border-radius:8px;padding:0 14px;background:var(--bg);margin:8px 0 12px;-webkit-appearance:none;appearance:none}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mut);font-size:14px;margin-bottom:8px}
+.views{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.views button{border:0;background:none;padding:6px 12px;cursor:pointer;color:var(--mut);min-height:36px}
+.views button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#items{list-style:none;margin:0;padding:0}
+.item{border-top:1px solid var(--line)}
+.item:last-child{border-bottom:1px solid var(--line)}
+.item button{display:block;width:100%;text-align:start;background:none;border:0;padding:14px 4px;cursor:pointer;border-radius:0}
+.item button:hover{background:var(--hover)}
+.name{font-weight:650;display:block}
+.desc{color:var(--mut);display:block;font-size:15px;margin-top:2px}
+.meta{color:var(--mut);display:block;font-size:12px;margin-top:4px;letter-spacing:.02em}
+.grid #items{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.grid .item{border:1px solid var(--line);border-radius:10px}
+.grid .item button{padding:16px;height:100%;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-start}
+.empty{color:var(--mut);padding:24px 0}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.dlg{padding:20px;overflow:auto}
+.dhead{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.dhead h2{margin:0;font-size:22px}
+.dlg p{margin:8px 0}
+.actions{display:grid;gap:8px;margin:16px 0 8px}
+.actions a,.actions button{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-decoration:none;cursor:pointer;padding:8px 12px;text-align:center}
+.actions .primary{background:var(--btn);color:var(--btnfg);border-color:var(--btn);font-weight:650}
+.actions .off{color:var(--mut);cursor:default}
+.note{color:var(--mut);font-size:14px}
+footer{color:var(--mut);font-size:13px;padding:28px 0 8px;display:flex;flex-wrap:wrap;gap:6px 14px}
+footer button{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;color:inherit}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;z-index:9}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:420px){.desc{font-size:14px}}
+@media (max-width:480px){header{gap:8px;flex-wrap:wrap}.right{gap:6px;flex-wrap:wrap;justify-content:flex-end}select{max-width:34vw}.navbtn{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+main{padding:clamp(44px,9vh,100px) 0}
+h1{font-size:clamp(38px,7vw,74px);line-height:1.04;letter-spacing:-.055em;margin:12px 0 20px}
+.lead{font-size:clamp(18px,2.4vw,23px);max-width:43ch;margin:0 0 30px}
+.actions{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.install{background:#ff822e;color:#160b00;font-weight:650;border-radius:10px;padding:13px 20px;text-decoration:none}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:22px;border-top:1px solid var(--line);margin-top:54px;padding-top:24px}
+aside p{color:var(--mut);margin:7px 0}
+aside h2{font-size:17px;margin:0}
+</style>
+<link rel="stylesheet" href="/apps/crb.css?v=5">
+<script defer src="/apps/directory.js?v=1"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/Claude/" aria-label="CRB — Projects">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/" aria-current="page">Apps</a>
+      <a class="navbtn" href="/websites/">Websites</a>
+      <a class="navbtn" href="/learning/">Learning</a>
+      <a class="navbtn" href="/research/">Research</a>
+      <a class="navbtn" href="/games/">Games</a>
+      <a class="navbtn" href="/DIY/">DIY</a>
+      <a class="navbtn" href="/apps/crimson/renderer/" title="Crimson in your browser">Crimson</a>
+      <a class="navbtn" href="/OLLM/" title="OLLM, the local AI workspace">OLLM</a>
+      
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <small>WINDOWS &nbsp; / &nbsp; v1.1.1</small>
+    <h1>Second Brain</h1>
+    <p class="lead">Explore your notes as a 3D star map. Each star opens a Markdown file. Lines show how your ideas connect.</p>
+    <div class="actions"><a class="install" href="https://github.com/brknue/apps/releases/download/secondbrain-v1.1.1/SecondBrain-Setup-1.1.1.exe">Download for Windows</a><a href="https://github.com/brknue/apps/tree/main/secondbrain#readme">Setup guide ↗</a></div>
+    <aside aria-label="First steps">
+      <section><h2>Start with a note</h2><p>Save a note in Documents › Second Brain. Each top-level folder becomes a cluster on the map.</p></section>
+      <section><h2>Connect two ideas</h2><p>Type <code>[[Title]]</code> to link another note. You can edit the same files in Obsidian.</p></section>
+      <section><h2>Find your way</h2><p>Press <kbd>/</kbd> to search, scroll to zoom, or press <kbd>Home</kbd> to return to the center.</p></section>
+    </aside>
+  </main>
+  <footer><a href="/apps/">All apps</a><a href="https://github.com/brknue/apps/tree/main/secondbrain">GitHub</a></footer>
+</div>
+<script>
+const root=document.documentElement, button=document.getElementById('theme');
+function paint(){
+  const dark=root.dataset.theme==='dark';
+  button.textContent=dark?'☀':'☾';
+  button.setAttribute('aria-label',dark?'Light mode':'Dark mode');
+  document.getElementById('themeColor').content=dark?'#030303':'#faf9f7';
+}
+button.onclick=()=>{
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('plain.theme',root.dataset.theme)}catch{}
+  paint();
+};
+paint();
+</script>
 </body></html>

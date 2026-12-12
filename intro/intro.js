@@ -3,9 +3,7 @@
    so the page never flashes before the intro).
    The astronaut (Apollo 11, NASA photo AS11-40-5903, public domain) appears, the view zooms
    into the helmet while the visor goes dark, then a short menu appears.
-   Plays every time someone arrives from outside the CRB sites (a link, a bookmark, a typed
-   address); moving between the CRB sites does not replay it. It cannot be skipped: the menu
-   comes after the zoom. ?intro forces it, ?nointro turns it off. */
+   Once per session. Skip immediately, or use ?intro to replay and ?nointro to bypass. */
 (function () {
   'use strict';
   var q = location.search;
@@ -13,6 +11,9 @@
   try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
   if ((inside && !/[?&]intro\b/.test(q)) || /[?&]nointro\b/.test(q) || window.top !== window) return;
 
+  const forced = /[?&]intro\b/.test(q);
+  if (!forced && (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  try { if (!forced && sessionStorage.getItem('crb.intro.seen')) return; } catch {}
   var BASE = '/apps/intro/';
   var AR = 1700 / 2350;                               // image width / height
   var VISOR = { x: 0.447, y: 0.266, rx: 0.129, ry: 0.0915 }; // visor centre and radii, as parts of the image
@@ -66,8 +67,16 @@
     var visor = document.createElement('div'); visor.className = 'visor';
     stage.append(img, visor);
     var nav = document.createElement('nav'); nav.setAttribute('aria-label', 'CRB sites');
-    el.append(stage, nav);
+    const skip = document.createElement('button');
+    skip.type='button';
+    skip.textContent=({de:'Überspringen',tr:'Atla',fr:'Passer',es:'Saltar'})[document.documentElement.lang]||'Skip intro';
+    skip.style.cssText='position:absolute;right:18px;top:18px;color:#fff;background:#141414;border:1px solid #444;border-radius:22px;padding:10px 18px;font:500 14px system-ui;cursor:pointer;z-index:2';
+    skip.onclick=close;
+    nav.inert=true;
+    el.append(stage, nav, skip);
     document.body.appendChild(el);
+    try { sessionStorage.setItem('crb.intro.seen','1'); } catch {}
+    skip.focus({preventScroll:true});
 
     // menu: Continue (this page) first, then the other sites
     var here = current();
@@ -107,11 +116,13 @@
       if (done) return; done = true;
       timers.forEach(clearTimeout);
       stage.style.transition = 'opacity .4s'; stage.style.opacity = '0';
-      nav.classList.add('on');
+      skip.hidden=true; nav.inert=false; nav.classList.add('on');
       for (var i = 0; i < links.length; i++) links[i].style.transitionDelay = (reduce ? 0 : 80 + i * 70) + 'ms';
-      setTimeout(function () { links[0].focus({ preventScroll: true }); }, reduce ? 0 : 300);
+      later(function () { links[0].focus({ preventScroll: true }); }, reduce ? 0 : 300);
     }
     function close() {
+      if(el.classList.contains('out'))return;
+      done=true; el.inert=true;
       timers.forEach(clearTimeout);
       el.classList.add('out');
       root.classList.remove('crb-intro');
@@ -120,7 +131,11 @@
       setTimeout(function () { el.remove(); css.remove(); }, 550);
     }
     function onKey(e) {
-      if (!done) { if (e.key !== 'Tab') e.preventDefault(); return; }
+      if(e.key==='Tab'&&!done){e.preventDefault();skip.focus();return;}
+      if(e.key==='Tab'&&done){
+        if(e.shiftKey&&document.activeElement===links[0]){e.preventDefault();links[links.length-1].focus()}
+        else if(!e.shiftKey&&document.activeElement===links[links.length-1]){e.preventDefault();links[0].focus()}
+      }
       if (e.key === 'Escape') { e.preventDefault(); close(); }
     }
     document.addEventListener('keydown', onKey);
@@ -142,8 +157,8 @@
       later(showMenu, 1300 + 2300);
     };
     if (img.complete && img.naturalWidth) begin();
-    else { img.addEventListener('load', begin); img.addEventListener('error', begin); }
-    later(begin, 3000); // very slow network: go on anyway
+    else { img.addEventListener('load', begin); img.addEventListener('error', showMenu); }
+    later(showMenu, 6000); // very slow network: go on anyway
   }
 
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
