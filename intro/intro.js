@@ -18,7 +18,7 @@
   var VISOR = { x: 0.447, y: 0.266, rx: 0.129, ry: 0.0915 }; // visor centre and radii, as parts of the image
   var SITES = [
     ['Projects', '/Claude/'], ['Apps', '/apps/'], ['Websites', '/websites/'], ['Learning', '/learning/'],
-    ['Research', '/research/'], ['Games', '/games/'], ['Crimson', '/apps/crimson/renderer/'], ['OLLM', '/OLLM/'],
+    ['Research', '/research/'], ['Games', '/games/'], ['DIY', '/DIY/'], ['Crimson', '/apps/crimson/renderer/'], ['OLLM', '/OLLM/'],
   ];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // phones get the small picture, big or sharp screens the large one
@@ -40,7 +40,7 @@
     '#crb-intro .stage img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}' +
     '#crb-intro .visor{position:absolute;border-radius:50%;background:radial-gradient(closest-side,#000 0,#000 78%,rgba(0,0,0,0) 100%);opacity:0;will-change:opacity}' +
     '#crb-intro nav{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;' +
-    'padding:0 max(28px,12vw);gap:.2em;font-size:clamp(28px,6.5vw,54px);pointer-events:none}' +
+    'padding:0 max(28px,12vw);gap:.2em;font-size:min(6.5vh,clamp(25px,6.5vw,54px));pointer-events:none}' +
     '#crb-intro nav.on{pointer-events:auto}' +
     '#crb-intro nav a{color:#fff;text-decoration:none;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s,text-shadow .3s;outline:none}' +
     '#crb-intro nav.on a{opacity:1;transform:none}' +
