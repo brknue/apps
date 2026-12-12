@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="/apps/intro/intro.js"></script>
+<script src="/apps/intro/intro.js?v=3"></script>
 <meta name="description" content="Apps by CRB — download them and run them on your own computer.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
@@ -59,7 +59,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
 @media (max-width:480px){.right{gap:6px}select{max-width:34vw}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="/apps/crb.css?v=2">
+<link rel="stylesheet" href="/apps/crb.css?v=3">
 </head>
 <body>
 <div class="wrap">
@@ -72,6 +72,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
       <a class="navbtn" href="/learning/" data-t="learning">Learning</a>
       <a class="navbtn" href="/research/" data-t="research">Research</a>
       <a class="navbtn" href="/games/" data-t="games">Games</a>
+      <a class="navbtn" href="/DIY/">DIY</a>
       <a class="navbtn" href="/apps/crimson/renderer/" title="Crimson in your browser">Crimson</a>
       <a class="navbtn" href="/OLLM/" title="OLLM, the local AI workspace">OLLM</a>
       <label class="vh" for="lang" data-t="language">Language</label>
@@ -93,12 +94,20 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
 </div>
 
 <noscript><p style="padding:16px">This page needs JavaScript. The apps are on <a href="https://github.com/brknue">GitHub</a>.</p></noscript>
+<script src="/Claude/plain/projects.js?v=ef67e6073e"></script>
+<script src="/Claude/plain/sections.js?v=1"></script>
 <script src="i18n.js"></script>
 <script>
 (function () {
   'use strict';
   var I18N = window.CRB_APPS_I18N || { en: {} };
-  var APPS = window.CRB_APPS || [];
+  var APPS = (window.CRB_APPS || []).slice();
+  ((window.CRB_CATALOG || {}).apps || []).forEach(function (p) {
+    if (!APPS.some(a => a.id === p.id)) APPS.push({
+      id:p.id, name:p.name, url:p.open, plat:'Web', desc:p.desc,
+      repo:'https://github.com/brknue/Claude/tree/main/' + p.id
+    });
+  });
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
@@ -129,13 +138,14 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
       var li = document.createElement('li'); li.className = 'app';
       li.innerHTML =
         '<div class="top">' +
-          '<img class="ico" src="' + esc(a.url) + 'icon.svg" alt="" width="44" height="44" onerror="this.style.display=\'none\'">' +
+          (a.desc ? '' : '<img class="ico" src="' + esc(a.url) + 'icon.svg" alt="" width="44" height="44" onerror="this.style.display=\'none\'">') +
           '<div><h2>' + esc(a.name) + '</h2>' + ((a.plat || a.platKey) ? '<div class="plat">' + esc(a.plat || t(a.platKey)) + '</div>' : '') + '</div>' +
         '</div>' +
-        '<p>' + esc(t(a.tag)) + '</p>' +
+        '<p>' + esc(a.desc ? (a.desc[lang] || a.desc.en) : t(a.tag)) + '</p>' +
         '<div class="row">' +
           '<a class="primary" href="' + esc(a.url) + '">' + esc(t('open')) + '</a>' +
           (a.repo ? '<a href="' + esc(a.repo) + '" rel="noopener">' + esc(t('github')) + '</a>' : '') +
+          (a.desc ? '<a href="/Claude/#' + esc(a.id) + '">' + esc(t('download')) + '</a>' : '') +
           (a.downloads && a.downloads.length ? '<div class="dl"><button type="button" aria-haspopup="true" aria-expanded="false">' + esc(t('download')) + ' <span aria-hidden="true">▾</span></button>' +
             '<div class="dlmenu" role="menu" hidden><div class="dlh">' + esc(t('dlChoose')) + '</div>' +
             a.downloads.map(function (d) { return '<a role="menuitem" href="' + esc(d.url) + '" rel="noopener">' + esc(t(d.k)) + '</a>'; }).join('') + '</div></div>' : '') +
