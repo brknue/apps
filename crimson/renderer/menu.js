@@ -245,6 +245,51 @@
     p.append(bar);
   }
 
+  // Download OLLM: check GitHub, download the installer with progress (checksum-verified), install, or start it
+  async function ollmPanel() {
+    const p = panel('OLLM');
+    p.append(el('p', null, 'An AI workspace that runs on your own computer: chat, research, code and agents with open models. Free and open source.'));
+    if (!desktop) {
+      const bar = el('div', 'bar');
+      bar.append(btn('Open the OLLM website', 'act', () => openLink('https://brknue.github.io/OLLM/')));
+      p.append(el('p', 'dim', 'The Windows app of Crimson can download and start OLLM for you.'), bar);
+      return;
+    }
+    const out = el('p', 'dim', 'Asking GitHub for the newest OLLM…');
+    p.append(out);
+    let s;
+    try { s = await api.ollm.status(); } catch (e) { out.remove(); showError(e); return; }
+    const bar = el('div', 'bar');
+    if (s.installed) {
+      out.textContent = 'OLLM is installed on this PC.' + (s.latest ? ' Newest version: ' + s.latest.version + '.' : '');
+      bar.append(btn('Start OLLM', 'act', () => api.ollm.launch().then((r) => { if (!r.started) showError(new Error('OLLM was not found')); }).catch(showError)));
+    } else if (s.latest) out.textContent = 'OLLM ' + s.latest.version + ' for Windows, ' + fmtSize(s.latest.size) + '. Not installed yet.';
+    else out.textContent = s.error || 'No OLLM release found.';
+    if (s.latest) {
+      const prog = el('p', 'dim');
+      const go = btn(s.installed ? 'Download the newest installer' : 'Download OLLM', 'act', async () => {
+        go.disabled = true;
+        const off = api.ollm.onProgress((x) => { prog.textContent = 'Downloading… ' + fmtSize(x.received) + ' of ' + fmtSize(x.total) + (x.total ? ' (' + Math.floor((x.received / x.total) * 100) + ' %)' : ''); });
+        try {
+          const r = await api.ollm.download();
+          const parts = String(r.file).split(/[\\/]/);
+          prog.textContent = 'Downloaded and checked (SHA-256 matches): ' + parts.pop() + ' in your ' + (parts.pop() || 'Downloads') + ' folder.';
+          go.remove();
+          const inst = btn('Install OLLM', 'act', async () => {
+            try { await api.ollm.install(); p.append(el('p', 'ok', 'The OLLM setup is open. Follow it; when it finishes, OLLM starts and suggests models for this PC.')); } catch (e) { showError(e); }
+          });
+          bar.prepend(inst);
+        } catch (e) { go.disabled = false; prog.textContent = ''; showError(e); } finally { off(); }
+      });
+      bar.append(go);
+      p.append(prog);
+    }
+    bar.append(btn('Website', 'act', () => openLink('https://brknue.github.io/OLLM/')));
+    if (s.latest) bar.append(btn('What is new', 'act', () => openLink(s.latest.page)));
+    p.append(bar,
+      el('p', 'dim', 'How it installs: the setup asks where to put OLLM (no admin rights needed) and adds a desktop shortcut. Windows may warn because the installer is not signed yet: More info → Run anyway. On first start OLLM looks at your PC and recommends a model; nothing big downloads until you click Install.'));
+  }
+
   // "upload crimson": the newest Crimson from GitHub onto a USB stick (or a folder the user picks)
   async function uploadPanel() {
     closeSub();
@@ -282,7 +327,7 @@
       const all = BUILT_IN.concat(D.tools.map((t) => ({ group: t.group, label: t.label, note: t.note, open: () => toolPanel(t) })));
       return GROUPS.flatMap((g) => all.filter((x) => x.group === g));
     },
-    Apps: () => D.apps.map((a) => ({
+    Apps: () => D.apps.map((a) => a.panel === 'ollm' ? { group: a.group, label: a.name, note: a.note, open: ollmPanel } : ({
       group: a.group, label: a.name, note: a.note,
       run: async () => {
         if (a.launch && desktop) {

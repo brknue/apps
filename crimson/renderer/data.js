@@ -8,6 +8,7 @@ const R = SITE + 'research/';
 window.CRB_DATA = {
   // group: the small heading shown above the entries in the Apps menu
   apps: [
+    { group: 'Desktop', name: 'OLLM', note: 'local AI workspace: download, install or start', panel: 'ollm', url: SITE + 'OLLM/' },
     { group: 'Desktop', name: 'CrbHub', note: 'privacy + security hub for Windows', launch: 'crbhub', url: 'https://github.com/brknue/crbhub' },
     { group: 'Desktop', name: 'CrbPDF', note: '124 PDF tools, offline', launch: 'crbpdf', url: 'https://github.com/brknue/apps/releases' },
     { group: 'Install them', name: 'Second Brain', note: 'your notes as a 3D map, for Claude and Codex too', launch: 'secondbrain', url: SITE + 'apps/secondbrain/' },
@@ -87,12 +88,14 @@ window.CRB_DATA = {
     { group: 'Sites', name: 'Apps', note: 'brknue.github.io/apps', url: SITE + 'apps/' },
     { group: 'Sites', name: 'Crimson', note: 'this app: download it or use it in a browser', url: SITE + 'apps/crimson/' },
     { group: 'Sites', name: 'CrbHub', note: 'brknue.github.io/crbhub', url: SITE + 'crbhub/' },
+    { group: 'Sites', name: 'OLLM', note: 'local AI workspace: brknue.github.io/OLLM', url: SITE + 'OLLM/' },
     { group: 'On GitHub', name: 'brknue', note: 'all repositories', url: 'https://github.com/brknue' },
     { group: 'On GitHub', name: 'apps', note: 'Crimson, CrbPDF and the quick tools', url: 'https://github.com/brknue/apps' },
     { group: 'On GitHub', name: 'games', note: 'CrbG source', url: 'https://github.com/brknue/games' },
     { group: 'On GitHub', name: 'learning', note: 'Learning source', url: 'https://github.com/brknue/learning' },
     { group: 'On GitHub', name: 'research', note: 'the papers as PDF', url: 'https://github.com/brknue/research' },
     { group: 'On GitHub', name: 'crbhub', note: 'CrbHub source and releases', url: 'https://github.com/brknue/crbhub' },
+    { group: 'On GitHub', name: 'OLLM', note: 'OLLM source and releases', url: 'https://github.com/brknue/OLLM' },
   ],
 
   // Processes. Tools with an id run src/tools.js in the Windows app; each choice is one button.

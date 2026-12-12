@@ -16,4 +16,8 @@ contextBridge.exposeInMainWorld('crb', {
   tools: { run: call('tool:run') },
   update: { check: call('update:check'), install: call('update:install') },
   uploadCrimson: call('usb:crimson'),
+  ollm: {
+    status: call('ollm:status'), download: call('ollm:download'), install: call('ollm:install'), launch: call('ollm:launch'),
+    onProgress: (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('ollm:progress', h); return () => ipcRenderer.removeListener('ollm:progress', h); },
+  },
 });

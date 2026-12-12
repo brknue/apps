@@ -80,4 +80,19 @@ assert.strictEqual(pick.version, '1.2.0', 'newest published crimson release with
 ok(up.pickLatest([]) === null && up.pickLatest(null) === null, 'no releases');
 ok(up.q("C:\\Users\\O'Brien\\x") === "'C:\\Users\\O''Brien\\x'", 'quotes escaped for PowerShell');
 
+// Download OLLM: only stable brknue/OLLM releases with an installer and a checksum file count.
+const ol = require('../src/ollm')._test;
+const G = 'https://github.com/brknue/OLLM/releases/download/';
+const orel = (tag, extra = {}) => ({ tag_name: tag, draft: false, prerelease: false, html_url: 'https://github.com/brknue/OLLM/releases/tag/' + tag, assets: [
+  { browser_download_url: G + tag + '/OLLM-Setup-' + tag.slice(1) + '.exe', name: 'OLLM-Setup-' + tag.slice(1) + '.exe', size: 1e8 },
+  { browser_download_url: G + tag + '/SHA256SUMS.txt', name: 'SHA256SUMS.txt', size: 200 }], ...extra });
+const best = ol.pickLatest([orel("v0.1.0"), orel("v0.3.0", { prerelease: true }), orel("v0.2.0"), orel("v0.9.0", { assets: [] }),
+  { tag_name: 'v1.0.0', assets: [{ browser_download_url: 'https://evil.example/OLLM-Setup-1.0.0.exe' }] }]);
+assert.strictEqual(best.version, '0.2.0', 'newest stable OLLM release with installer and checksums'); n++;
+ok(ol.pickLatest([]) === null, 'no OLLM releases');
+const h = 'a'.repeat(64);
+assert.strictEqual(ol.sumFor(h + '  OLLM-Setup-0.2.0.exe\n' + 'b'.repeat(64) + ' *latest.yml', 'OLLM-Setup-0.2.0.exe'), h); n++;
+ok(ol.sumFor('garbage', 'OLLM-Setup-0.2.0.exe') === null, 'missing checksum');
+ok(links.isAllowed('https://brknue.github.io/OLLM/'), 'OLLM site link allowed');
+
 console.log('ok', n, 'checks');

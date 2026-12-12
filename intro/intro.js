@@ -18,7 +18,7 @@
   var VISOR = { x: 0.447, y: 0.266, rx: 0.129, ry: 0.0915 }; // visor centre and radii, as parts of the image
   var SITES = [
     ['Projects', '/Claude/'], ['Apps', '/apps/'], ['Websites', '/websites/'], ['Learning', '/learning/'],
-    ['Research', '/research/'], ['Games', '/games/'], ['Crimson', '/apps/crimson/renderer/'],
+    ['Research', '/research/'], ['Games', '/games/'], ['Crimson', '/apps/crimson/renderer/'], ['OLLM', '/OLLM/'],
   ];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // phones get the small picture, big or sharp screens the large one

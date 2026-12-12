@@ -9,6 +9,7 @@ const system = require('./src/system');
 const links = require('./src/links');
 const tools = require('./src/tools');
 const update = require('./src/update');
+const ollm = require('./src/ollm');
 
 app.enableSandbox();
 app.setAppUserModelId('Crimson');
@@ -87,6 +88,11 @@ app.whenReady().then(() => {
   handle('tool:run', (id, choice) => tools.runTool(String(id), String(choice)));
   handle('update:check', () => update.check(net.fetch, app.getVersion()));
   handle('update:install', () => update.install(net.fetch, app));
+  // Download OLLM: newest stable release, verified against its SHA256SUMS, then started on request
+  handle('ollm:status', () => ollm.status(net.fetch));
+  handle('ollm:download', () => ollm.download(net.fetch, app.getPath('downloads'), (p) => { if (win && !win.isDestroyed()) win.webContents.send('ollm:progress', p); }));
+  handle('ollm:install', () => ollm.install(shell));
+  handle('ollm:launch', () => ollm.launch(shell));
   // upload crimson: the user picks the folder (opens on a USB stick when one is plugged in)
   handle('usb:crimson', async () => {
     const drives = await system.listUsbDrives().catch(() => []);
