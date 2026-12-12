@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-atlas="3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://en.wikipedia.org https://api.crossref.org https://openlibrary.org; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https: http://localhost:* http://127.0.0.1:*; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Atlas · CRB</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;--accent:#ff862e;--edge:#292929;--muted:#a5a5a5}
@@ -40,12 +40,31 @@ footer{font-size:13px;color:var(--muted);margin:30px 0;display:flex;align-items:
 @media(max-width:600px){.grid{grid-template-columns:1fr}form{flex-wrap:wrap;padding:9px}input{flex-basis:100%;padding:8px}select{flex:1;border:0}.hero{padding:28px 0 18px}.hero svg{opacity:.22}.actions{gap:2px;font-size:12px;width:auto}.actions a{padding:6px}.brand{font-size:16px;gap:5px}.brand svg{width:24px}nav{gap:16px;font-size:14px}.result{align-items:flex-start;flex-direction:column}.shell{padding-bottom:10px}.card{min-height:110px}.card b{margin-top:5px}}
 .filters{background:#121212;border:1px solid var(--edge);padding:4px 12px;border-radius:10px}.filters input{font-size:14px}.filters select{max-width:100%;font-size:14px}.credit{font-size:13px}.credit a{padding-left:0}.card b{overflow-wrap:anywhere}
 @media(max-width:600px){.filters input{flex-basis:100%}.filters select{width:100%}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chip{border:1px solid #333;font-size:13px;padding:6px 12px;color:#ccc}.chip.on{border-color:var(--accent);color:white;background:#1d130b}
+.toolform{margin:12px 0 18px}.toolform input{font-size:15px}.toolout .bar{margin-top:6px}
+table.kv{width:100%;border-collapse:collapse;background:#111;border:1px solid var(--edge);border-radius:12px;overflow:hidden;font-size:14px}
+.kv th{width:200px;text-align:left;font-weight:600;color:var(--muted);vertical-align:top}.kv th,.kv td{padding:9px 14px;border-bottom:1px solid #1e1e1e;overflow-wrap:anywhere;white-space:pre-wrap}
+.kv td a{padding:0;color:#f0e6dc;text-decoration:underline;text-decoration-color:#5a3a20}.kv td a:hover{background:none;color:var(--accent)}
+.mini{padding:0 8px;margin-left:8px;border:1px solid #3a3a3a;font-size:12px;color:#bbb}
+.card.flat{min-height:0;margin-bottom:14px}.card.flat:hover{background:#111;border-color:var(--edge)}.card.flat b{margin-top:0}
+.settings .bar{margin-bottom:8px}.settings select,.repo select{border:1px solid #333;border-radius:8px}.settings input,.repo input,.card.flat input{border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:14px;background:#0c0c0c}
+.keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.keyrow b{font-size:13px;width:200px;margin:0!important;overflow-wrap:anywhere}.keyrow input{flex:1;min-width:180px}.keyrow small.ok{color:#8fd19e}.keyrow a{font-size:13px}
+.chat{max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;padding-right:4px}
+.msg{border-radius:12px;padding:11px 15px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;max-width:92%}.msg a{padding:0;text-decoration:underline;text-decoration-color:#7a4a25}
+.msg.user{align-self:flex-end;background:#1d130b;border:1px solid #4a2c14}.msg.ai{background:#121212;border:1px solid var(--edge)}
+.msg.tool{color:#d9a170;font-size:13px;padding:2px 15px}.msg.result{font-size:12px;color:var(--muted);padding:0 15px}.msg.result pre{max-height:220px;overflow:auto;background:#0c0c0c;padding:10px;border-radius:8px}
+.pulse{animation:p 1.4s ease-in-out infinite}@keyframes p{50%{opacity:.4}}
+.chat+.filters{flex-wrap:nowrap;align-items:flex-end}.chat+.filters textarea{min-height:0;border:0;background:transparent;padding:8px 0;resize:none;width:auto;flex:1}
+pre.log{background:#0a0a0a;border:1px solid #1f1f1f;border-radius:8px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;color:#bdbdbd;margin:10px 0 0}
+.pill{font-size:12px;border:1px solid #3a3a3a;border-radius:20px;padding:2px 10px;color:#bbb}.pill.running{border-color:#3f7f4f;color:#9fe0ae}.pill.installing,.pill.starting{border-color:var(--accent);color:var(--accent)}.pill.failed{border-color:#a33;color:#f99}
+.repo p{font-size:14px}.repo .bar{justify-content:flex-start;margin:8px 0}.repo textarea{margin-top:8px}details.keys summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}
+button:disabled{opacity:.4;cursor:default}
 </style></head>
 <body><header><div class="brand row"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#ff862e"/><g fill="none" stroke="#170e06" stroke-width="2.1" transform="rotate(-28 20 20)"><circle cx="20" cy="20" r="12"/><ellipse cx="20" cy="20" rx="5.6" ry="12"/><path d="M8 20h24"/></g></svg>Atlas</div><div id="tabs" aria-label="Research tabs"></div><button id="plus" title="New tab" aria-label="New tab">+</button>
 <div class="actions"><a href="https://brknue.github.io/Claude/" target="_blank" rel="noopener">CRB Plain ↗</a><a target="_blank" rel="noopener" href="https://github.com/brknue/OLLM/releases/download/v0.2.1/OLLM-Setup-0.2.1.exe" class="outline" title="Windows installer · v0.2.1">↓ Download OLLM</a></div></header>
 <main class="shell"><div class="hero"><svg id="world" viewBox="0 0 360 360" aria-hidden="true"></svg>
 <div class="eyebrow">Open source intelligence</div><h1>Research workspace</h1>
-<p>Search publications, browse 309 sources and keep notes.</p>
+<p>Run 13 OSINT tools, ask an AI agent, run GitHub intelligence tools, search publications and browse 309 sources.</p>
 <form id="search"><input id="q" aria-label="Research topic" placeholder="Search a topic, place or publication" maxlength="240" required><select id="scope" aria-label="Search provider"><option value="all">All 3 sources</option><option>Wikipedia</option><option>Crossref</option><option>Open Library</option></select><button class="primary">Search</button></form></div>
 <nav id="views" aria-label="Workspace"></nav><div id="content" aria-live="polite"></div>
 <footer><span id="status">Saved on this device</span><a href="https://brknue.github.io/apps/" target="_blank" rel="noopener">Apps ↗</a><a href="https://github.com/brknue/apps/tree/main/atlas" target="_blank" rel="noopener">GitHub ↗</a><a class="outline" id="win" href="https://brknue.github.io/apps/atlas/Atlas.exe" download>↓ Windows app</a></footer>
@@ -64,7 +83,8 @@ const directory=[
  ['Imagery','NASA Worldview','Compare satellite imagery by date.','https://worldview.earthdata.nasa.gov/'],
  ['News','OSIRIS AI','Open the external world news dashboard.','https://osirisai.live/'],
  ['Research','OpenAlex','Find publications and citation networks.','https://openalex.org/'],
- ['Documents','OpenPlanter','Explore the public data analysis project on GitHub.','https://github.com/ShinMegamiBoson/OpenPlanter'],
+ ['Agent','OpenPlanter','Investigation agent. Install and run it from GitHub tools.','https://github.com/ShinMegamiBoson/OpenPlanter'],
+ ['Signals','Bluehood','Bluetooth neighbourhood scanner. Install and run it from GitHub tools.','https://github.com/dannymcc/bluehood'],
  ['Data','World Bank','Compare economic and development indicators.','https://data.worldbank.org/'],
  ['Archive','Internet Archive','Find archived publications and media.','https://archive.org/'],
  ['Reports','ReliefWeb','Read humanitarian reports and situation updates.','https://reliefweb.int/'],
@@ -78,13 +98,13 @@ const providers={
  Crossref:{site:'https://search.crossref.org/?q=',url:q=>'https://api.crossref.org/works?rows=6&query.bibliographic='+q,read:r=>r.message.items.filter(x=>x.DOI&&x.title?.length).map(x=>[x.title[0],'https://doi.org/'+encodeURI(x.DOI),[x.publisher,x.published?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' · ')])},
  'Open Library':{site:'https://openlibrary.org/search?q=',url:q=>'https://openlibrary.org/search.json?limit=6&fields=key,title,author_name,first_publish_year&q='+q,read:r=>r.docs.map(x=>[x.title,'https://openlibrary.org'+x.key,[x.author_name?.[0],x.first_publish_year].filter(Boolean).join(' · ')])}
 };
-const blank=()=>({q:'',scope:'all',view:'Sources',notes:'',saved:[],rows:[],errors:[],term:'',pending:0});
+const blank=()=>({q:'',scope:'all',view:'Tools',notes:'',saved:[],rows:[],errors:[],term:'',pending:0,chat:[],tool:'dns',toolq:'',toolOut:null,busy:false});
 let tabs=[],index=0;
-const key='crb.atlas.v1',active=()=>tabs[index],views=['Sources','Results','Saved','Notes'];
+const key='crb.atlas.v1',active=()=>tabs[index],views=['Sources','Tools','Agent','Repos','Results','Saved','Notes'];
 try{
  const data=JSON.parse(localStorage.getItem(key));
  if(data?.tabs?.length&&data.tabs.every(t=>typeof t.q==='string'&&Array.isArray(t.saved)&&views.includes(t.view))){
- tabs=data.tabs.map(t=>({...blank(),...t,pending:0}));index=data.index in tabs?data.index:0}
+ tabs=data.tabs.map(t=>({...blank(),...t,pending:0,busy:false}));index=data.index in tabs?data.index:0}
 }catch{}
 if(!tabs.length)tabs.push(blank());
 function save(){
@@ -117,7 +137,8 @@ function render(){
  const b=btn(name,()=>show(i));b.title=name;b.setAttribute('aria-pressed',String(i===index));
  const close=btn('×',()=>closeTab(i));close.setAttribute('aria-label','Close '+name);box.append(b,close);$('tabs').append(box)});
  for(const v of views){let b=btn(v+(v==='Saved'?' '+t.saved.length:''),()=>{t.view=v;render();save()},t.view===v?'on':'');b.setAttribute('aria-pressed',String(t.view===v));$('views').append(b)}
- const bar=el('div',null,'bar');root.append(bar);
+ const bar=el('div',null,'bar');root.append(bar);clearInterval(poller);
+ if(panels[t.view])return panels[t.view](t,root,bar);
  if(t.view==='Sources'){
  bar.append(el('h2','Source directory'),el('small','External links ↗'));const filters=el('div',null,'bar filters'),filter=el('input'),country=el('select'),grid=el('div',null,'grid');
  filter.type='search';filter.placeholder='Filter 309 sources by name, country or domain';filter.setAttribute('aria-label','Filter directory');
@@ -138,7 +159,7 @@ function render(){
  }
  filter.value=t.filter||'';country.value=t.country||'';
  filter.oninput=country.onchange=()=>{t.filter=filter.value;t.country=country.value;limit=12;draw();save()};draw();
- const installers=el('div',null,'bar');installers.append(link('OpenPlanter · Windows installer ↗','https://github.com/ShinMegamiBoson/OpenPlanter/releases/download/v0.1.1/OpenPlanter_0.1.0_x64_en-US.msi'),link('God’s Eye View · GitHub ↗','https://github.com/jcdavis131/gods-eye-view'),link('OSIRIS · GitHub ↗','https://github.com/simplifaisoul/osiris'));root.append(installers);
+ const installers=el('div',null,'bar');installers.append(btn('Run God’s Eye View, OSIRIS, Bluehood and OpenPlanter in Atlas →',()=>{t.view='Repos';render();save()},'primary'));root.append(installers);
  const credit=el('p',null,'credit');credit.append(link('Portal directory · Open Knowledge ↗','https://github.com/okfn/dataportals.org'));root.append(credit);
  return}
  if(t.view==='Notes'){
@@ -157,6 +178,212 @@ function render(){
  row.append(copy,btn(pos<0?'Save':saved?'Remove':'Saved ✓',()=>{if(pos<0)t.saved.push({...r,at:new Date().toISOString()});else t.saved.splice(pos,1);save();render()},'outline'));root.append(row)
  }
 }
+// ---- Atlas 3: host bridge, OSINT tools, AI agent, local GitHub tools ----
+const host=window.chrome&&window.chrome.webview,waiting=new Map();let seq=0,poller=0;
+if(host)host.addEventListener('message',e=>{let m;try{m=JSON.parse(e.data)}catch{return}const p=waiting.get(m.id);if(!p)return;waiting.delete(m.id);m.ok?p[0](m.result):p[1](Error(m.result))});
+function call(type,data){return new Promise((ok,no)=>{if(!host)return no(Error('This needs the Atlas Windows app.'));const id=String(++seq);waiting.set(id,[ok,no]);host.postMessage(JSON.stringify({...data,type,id}))})}
+const localKeys=()=>{try{return JSON.parse(localStorage.getItem('crb.atlas.keys')||'{}')}catch{return{}}};
+// In the Windows app requests go through Atlas itself: no CORS limits, and {{key:NAME}} is filled in from the encrypted key store.
+async function http(url,o={}){
+ if(host)return call('fetch',{url,method:o.method||'GET',headers:o.headers||{},body:o.body,timeout:o.timeout||45});
+ const k=localKeys(),headers={};for(const [n,v] of Object.entries(o.headers||{}))headers[n]=String(v).replace(/\{\{key:([A-Z0-9_]+)\}\}/g,(_,x)=>k[x]||'');
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),(o.timeout||45)*1000);
+ try{const r=await fetch(url,{method:o.method||'GET',headers,body:o.body,signal:ctrl.signal,credentials:'omit'}),h={};r.headers.forEach((v,n)=>h[n]=v);return{status:r.status,url:r.url,headers:h,body:await r.text()}}
+ catch(e){throw Error(e.name==='AbortError'?'Timed out':'The browser blocked this request. The Windows app has no such limit.')}finally{clearTimeout(timer)}
+}
+async function getJSON(url,o){const r=await http(url,o),h=new URL(url).hostname;if(r.status>=400)throw Error('HTTP '+r.status+' from '+h+(r.body?': '+r.body.slice(0,300):''));try{return JSON.parse(r.body)}catch{throw Error('Unexpected reply from '+h)}}
+let keyNames=[];
+async function loadKeys(){keyNames=host?await call('keys.list',{}).catch(()=>[]):Object.keys(localKeys())}
+async function setKey(name,value){if(host)keyNames=await call('keys.set',{name,value});else{const k=localKeys();if(value)k[name]=value;else delete k[name];localStorage.setItem('crb.atlas.keys',JSON.stringify(k));keyNames=Object.keys(k)}}
+function keyField(name,label,href){
+ const row=el('div',null,'keyrow'),input=el('input'),state=el('small',keyNames.includes(name)?'Saved':'Not set',keyNames.includes(name)?'ok':'');
+ input.type='password';input.autocomplete='off';input.placeholder=keyNames.includes(name)?'•••••••• saved · type to replace':'Paste '+name;input.setAttribute('aria-label',name);
+ const save=btn('Save',async()=>{try{await setKey(name,input.value);input.value='';state.textContent=keyNames.includes(name)?'Saved':'Removed';state.className=keyNames.includes(name)?'ok':'';input.placeholder=keyNames.includes(name)?'•••••••• saved · type to replace':'Paste '+name}catch(e){state.textContent=e.message}},'outline');
+ const name_=el('b',label||name);row.append(name_,input,save,state);if(href)row.append(link('Get key ↗',href));return row
+}
+const enc=encodeURIComponent,clean=s=>String(s||'').trim();
+const domainOf=q=>clean(q).replace(/^https?:\/\//i,'').split(/[\/?#:]/)[0].toLowerCase();
+const day=s=>String(s||'').replace(/^(\d{4})(\d\d)(\d\d).*/,'$1-$2-$3');
+const sites=[
+ ['GitHub','https://api.github.com/users/{u}','https://github.com/{u}',r=>r.status===200],
+ ['GitLab','https://gitlab.com/api/v4/users?username={u}','https://gitlab.com/{u}',r=>r.status===200&&r.body.trim()!=='[]'],
+ ['Reddit','https://www.reddit.com/user/{u}/about.json','https://www.reddit.com/user/{u}',r=>r.status===200&&!/"error"/.test(r.body)],
+ ['Hacker News','https://hacker-news.firebaseio.com/v0/user/{u}.json','https://news.ycombinator.com/user?id={u}',r=>r.status===200&&r.body.trim()!=='null'],
+ ['Keybase','https://keybase.io/_/api/1.0/user/lookup.json?usernames={u}','https://keybase.io/{u}',r=>r.status===200&&/"them":\[\{/.test(r.body)],
+ ['Chess.com','https://api.chess.com/pub/player/{u}','https://www.chess.com/member/{u}',r=>r.status===200],
+ ['Lichess','https://lichess.org/api/user/{u}','https://lichess.org/@/{u}',r=>r.status===200&&!/"disabled":true/.test(r.body)],
+ ['Dev.to','https://dev.to/api/users/by_username?url={u}','https://dev.to/{u}',r=>r.status===200],
+ ['Docker Hub','https://hub.docker.com/v2/users/{u}/','https://hub.docker.com/u/{u}',r=>r.status===200],
+ ['Codeberg','https://codeberg.org/api/v1/users/{u}','https://codeberg.org/{u}',r=>r.status===200],
+ ['Bluesky','https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={u}.bsky.social','https://bsky.app/profile/{u}.bsky.social',r=>r.status===200],
+ ['Mastodon','https://mastodon.social/api/v1/accounts/lookup?acct={u}','https://mastodon.social/@{u}',r=>r.status===200],
+ ['npm','https://registry.npmjs.org/-/v1/search?size=1&text=maintainer:{u}','https://www.npmjs.com/~{u}',r=>r.status===200&&!/"total":0/.test(r.body)],
+ ['PyPI','https://pypi.org/user/{u}/','https://pypi.org/user/{u}/',r=>r.status===200],
+ ['Telegram','https://t.me/{u}','https://t.me/{u}',r=>r.status===200&&/tgme_page_title/.test(r.body)],
+ ['Steam','https://steamcommunity.com/id/{u}','https://steamcommunity.com/id/{u}',r=>r.status===200&&!/profile could not be found/i.test(r.body)]
+];
+const tools=[
+ {id:'whois',name:'Domain WHOIS',hint:'example.com',about:'Registrar, dates, status and name servers (RDAP).',run:async q=>{const d=await getJSON('https://rdap.org/domain/'+enc(domainOf(q)));const ev=n=>(d.events||[]).find(e=>e.eventAction===n)?.eventDate;const reg=(d.entities||[]).find(e=>e.roles?.includes('registrar'));return{rows:[['Domain',d.ldhName],['Registrar',reg?.vcardArray?.[1]?.find(v=>v[0]==='fn')?.[3]],['Registered',ev('registration')],['Updated',ev('last changed')],['Expires',ev('expiration')],['Status',(d.status||[]).join(', ')],['Name servers',(d.nameservers||[]).map(n=>n.ldhName).join(', ')]]}}},
+ {id:'dns',name:'DNS records',hint:'example.com',about:'A, AAAA, MX, NS, TXT and CNAME records via DNS-over-HTTPS.',run:async q=>{const d=domainOf(q),rows=[];await Promise.all(['A','AAAA','MX','NS','TXT','CNAME'].map(async t=>{const r=await getJSON('https://dns.google/resolve?name='+enc(d)+'&type='+t);for(const a of r.Answer||[])if(a.type===({A:1,AAAA:28,MX:15,NS:2,TXT:16,CNAME:5})[t])rows.push([t,a.data])}));return{rows:rows.sort((a,b)=>a[0].localeCompare(b[0]))}}},
+ {id:'subdomains',name:'Subdomains',hint:'example.com',about:'Hostnames found in public certificate transparency logs (crt.sh).',run:async q=>{const d=domainOf(q),list=await getJSON('https://crt.sh/?q='+enc('%.'+d)+'&output=json',{timeout:120});const names=[...new Set(list.flatMap(c=>String(c.name_value).split('\n')).map(s=>s.trim().toLowerCase()).filter(s=>s.endsWith(d)&&/^[a-z0-9.-]+$/.test(s)))].sort();return{rows:names.slice(0,500).map(n=>['Host',n,'https://'+n]),note:names.length+' unique hostnames'}}},
+ {id:'ip',name:'IP intelligence',hint:'8.8.8.8 or a domain',about:'Location, network, open ports and known CVEs (ipwho.is and Shodan InternetDB, no key).',run:async q=>{let ip=clean(q);if(!/^[\d.]+$|:/.test(ip)){const r=await getJSON('https://dns.google/resolve?name='+enc(domainOf(ip))+'&type=A');ip=(r.Answer||[]).find(a=>a.type===1)?.data;if(!ip)throw Error('No IPv4 address found for that name')}const [g,s]=await Promise.all([getJSON('https://ipwho.is/'+enc(ip)).catch(()=>({})),http('https://internetdb.shodan.io/'+enc(ip)).then(r=>r.status===200?JSON.parse(r.body):{}).catch(()=>({}))]);const map=g.latitude!=null?'https://www.openstreetmap.org/?mlat='+g.latitude+'&mlon='+g.longitude+'#map=11/'+g.latitude+'/'+g.longitude:'';return{rows:[['IP',ip],['Location',[g.city,g.region,g.country].filter(Boolean).join(', ')],['Coordinates',g.latitude!=null?g.latitude+', '+g.longitude:'',map],['Network',[g.connection?.isp,g.connection?.org].filter(Boolean).join(' · ')],['ASN',g.connection?.asn?'AS'+g.connection.asn:''],['Hostnames',(s.hostnames||[]).join(', ')],['Open ports',(s.ports||[]).join(', ')],['Software',(s.cpes||[]).join(', ')],['Known CVEs',(s.vulns||[]).join(', ')],['Tags',(s.tags||[]).join(', ')]]}}},
+ {id:'headers',name:'Website scan',hint:'https://example.com',about:'Status, redirects, title, server and which security headers are set.',run:async q=>{const url=/^https?:/i.test(clean(q))?clean(q):'https://'+clean(q),r=await http(url,{timeout:30}),h=r.headers,sec=['strict-transport-security','content-security-policy','x-frame-options','x-content-type-options','referrer-policy','permissions-policy'];return{rows:[['Status',String(r.status)],['Final URL',r.url,r.url],['Title',(r.body.match(/<title[^>]*>([^<]{0,200})/i)||[])[1]],['Server',h.server],['Powered by',h['x-powered-by']],...sec.map(n=>[n,h[n]?'✓ '+h[n].slice(0,160):'✗ missing']),...Object.entries(h).filter(([n])=>!sec.includes(n)&&n!=='server'&&n!=='x-powered-by').slice(0,30)]}}},
+ {id:'wayback',name:'Wayback history',hint:'example.com',about:'First and most recent Internet Archive captures.',run:async q=>{const u=enc(domainOf(q)),f='&output=json&fl=timestamp,original,statuscode';const [a,b]=await Promise.all([getJSON('https://web.archive.org/cdx/search/cdx?url='+u+f+'&limit=5',{timeout:60}),getJSON('https://web.archive.org/cdx/search/cdx?url='+u+f+'&limit=-15',{timeout:60})]);const rows=[];for(const [label,set] of [['First',a],['Recent',b]])for(const [ts,orig,code] of set.slice(1))rows.push([label+' · '+day(ts),orig+' ('+code+')','https://web.archive.org/web/'+ts+'/'+orig]);return{rows}}},
+ {id:'username',name:'Username search',hint:'username',about:'Checks '+sites.length+' sites for a public profile with that name.',run:async q=>{const u=clean(q).replace(/^@/,'');if(!/^[\w.-]{1,40}$/.test(u))throw Error('Use letters, numbers, dot, dash or underscore');const found=[],other=[];await Promise.all(sites.map(async([name,api,page,ok])=>{try{const r=await http(api.replace('{u}',enc(u)),{timeout:20});(ok(r)?found:other).push([name,page.replace('{u}',u)])}catch{other.push([name+' (no answer)'])}}));return{rows:found.sort().map(([n,p])=>['✓ '+n,p,p]),note:found.length+' of '+sites.length+' found. Not found or no answer: '+other.map(m=>m[0]).sort().join(', ')+'. A match is a name, not proof it is the same person.'}}},
+ {id:'github',name:'GitHub profile',hint:'username',about:'Public profile and most recently updated repositories.',run:async q=>{const u=enc(clean(q).replace(/^@/,''));const [p,repos]=await Promise.all([getJSON('https://api.github.com/users/'+u),getJSON('https://api.github.com/users/'+u+'/repos?sort=pushed&per_page=12')]);return{rows:[['Name',p.name],['Login',p.login,p.html_url],['Bio',p.bio],['Company',p.company],['Location',p.location],['Website',p.blog,/^https?:/.test(p.blog||'')?p.blog:''],['Followers',p.followers+' followers · '+p.following+' following'],['Public repos',String(p.public_repos)],['Joined',p.created_at],...repos.map(r=>['Repo · '+(r.language||'—'),r.full_name+' · ★'+r.stargazers_count+' · pushed '+String(r.pushed_at).slice(0,10),r.html_url])]}}},
+ {id:'geocode',name:'Place lookup',hint:'Eiffel Tower, Paris',about:'Coordinates and map links from OpenStreetMap.',run:async q=>{const r=await getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&q='+enc(clean(q)),{headers:{'Accept-Language':'en'}});return{rows:r.map(p=>[p.type||p.category,p.display_name+' · '+(+p.lat).toFixed(5)+', '+(+p.lon).toFixed(5),'https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lon+'#map=16/'+p.lat+'/'+p.lon])}}},
+ {id:'news',name:'Global news',hint:'topic or "exact phrase"',about:'Recent articles worldwide from the GDELT Project.',run:async q=>{const url='https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&format=json&maxrecords=25&sort=datedesc&query='+enc(clean(q));try{const r=await getJSON(url,{timeout:30});if(r.articles?.length)return{rows:r.articles.map(a=>[day(a.seendate)+' · '+a.domain,a.title,a.url])}}catch{}
+  // GDELT rate-limits busy networks; Google News RSS is the fallback.
+  const x=await http('https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q='+enc(clean(q)),{timeout:30}),tag=(s,n)=>((s.match(new RegExp('<'+n+'[^>]*>([\\s\\S]*?)</'+n+'>'))||[])[1]||'').replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+  return{rows:(x.body.match(/<item>[\s\S]*?<\/item>/g)||[]).slice(0,25).map(i=>{const d=new Date(tag(i,'pubDate'));return[(isNaN(d)?'':d.toISOString().slice(0,10)+' · ')+tag(i,'source'),tag(i,'title'),tag(i,'link')]}),note:'Source: Google News (GDELT was busy)'}}},
+ {id:'cve',name:'Vulnerabilities',hint:'CVE-2024-3094 or a product',about:'CVE records and severity from the US National Vulnerability Database.',run:async q=>{const s=clean(q),id=/^CVE-\d{4}-\d+$/i.test(s);const r=await getJSON('https://services.nvd.nist.gov/rest/json/cves/2.0?'+(id?'cveId='+enc(s.toUpperCase()):'resultsPerPage=15&keywordSearch='+enc(s)),{timeout:45});return{rows:(r.vulnerabilities||[]).map(({cve:c})=>{const m=c.metrics?.cvssMetricV31?.[0]?.cvssData||c.metrics?.cvssMetricV40?.[0]?.cvssData||{};return[c.id+(m.baseScore?' · '+m.baseScore+' '+m.baseSeverity:''),(c.descriptions||[]).find(d=>d.lang==='en')?.value||'','https://nvd.nist.gov/vuln/detail/'+c.id]})}}},
+ {id:'research',name:'Publications',hint:'topic',about:'Wikipedia, Crossref and Open Library together.',run:async q=>{const rows=[];await Promise.all(Object.entries(providers).map(async([name,p])=>{try{rows.push(...p.read(await getJSON(p.url(enc(clean(q))))).map(([t,u,d])=>[name+(d?' · '+d:''),t,u]))}catch{}}));return{rows}}},
+ {id:'page',name:'Read a web page',hint:'https://…',about:'Fetches a page and extracts its readable text and links.',run:async q=>{const url=/^https?:/i.test(clean(q))?clean(q):'https://'+clean(q),r=await http(url,{timeout:30}),doc=new DOMParser().parseFromString(r.body,'text/html');doc.querySelectorAll('script,style,noscript,svg,template').forEach(n=>n.remove());doc.querySelectorAll('p,div,li,h1,h2,h3,h4,tr,br,section,article').forEach(n=>n.append('\n'));const text=(doc.body?.textContent||'').replace(/[ \t\r]+/g,' ').replace(/\n\s*\n+/g,'\n').trim();const links=[...new Set([...doc.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.getAttribute('href'),r.url).href}catch{return''}}).filter(h=>/^https?:/.test(h)))];return{rows:[['Status',r.status+' · '+r.url,r.url],['Title',doc.title],['Text',text.slice(0,8000)],...links.slice(0,40).map(l=>['Link',l,l])]}}}
+];
+async function runTool(id,q){const tool=tools.find(x=>x.id===id);if(!tool)throw Error('Unknown tool '+id);if(!clean(q))throw Error('Enter something to look up');const r=await tool.run(q);r.rows=(r.rows||[]).filter(x=>x[1]);return r}
+function drawRows(box,t,out,toolName){
+ if(out.note)box.append(el('p',out.note));
+ if(!out.rows.length){box.append(el('p','Nothing found.','empty'));return}
+ const table=el('table',null,'kv');
+ for(const [k,v,u] of out.rows){const tr=el('tr'),td=el('td');tr.append(el('th',k));
+  if(u){const a=link(v,u);td.append(a);const on=t.saved.some(s=>s.url===u),b=btn(on?'✓':'+',()=>{if(!t.saved.some(s=>s.url===u))t.saved.push({source:toolName,title:String(v).slice(0,160),url:u,detail:k,at:new Date().toISOString()});b.textContent='✓';save();},'mini');b.title='Save source';td.append(b)}
+  else td.textContent=v;tr.append(td);table.append(tr)}
+ box.append(table);
+}
+const asText=out=>out.rows.map(r=>r.filter(Boolean).join(' | ')).join('\n')+(out.note?'\n'+out.note:'');
+function panelTools(t,root,bar){
+ bar.append(el('h2','OSINT tools'),el('small',host?'Runs inside Atlas · no limits':'Some tools need the Windows app'));
+ const chips=el('div',null,'chips'),form=el('div',null,'bar filters toolform'),input=el('input'),go=btn('Run','', 'primary'),out=el('div',null,'toolout');
+ const cur=()=>tools.find(x=>x.id===t.tool)||tools[0];
+ for(const tool of tools){const c=btn(tool.name,()=>{t.tool=tool.id;save();render()},t.tool===tool.id||(!t.tool&&tool===tools[0])?'chip on':'chip');c.title=tool.about;chips.append(c)}
+ input.placeholder=cur().hint;input.value=t.toolq||'';input.setAttribute('aria-label',cur().name);input.oninput=()=>{t.toolq=input.value;save()};
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.click()}};
+ form.append(input,go);root.append(chips,el('p',cur().about),form,out);
+ const show_=()=>{out.replaceChildren();const o=t.toolOut;if(!o)return;
+  const head=el('div',null,'bar');head.append(el('h2',o.name+' · '+o.q),el('small',new Date(o.at).toLocaleString()));
+  if(o.error){out.append(head,el('p',o.error,'warning'));return}
+  head.append(btn('Add to notes',()=>{t.notes+=(t.notes?'\n\n':'')+'## '+o.name+' · '+o.q+' ('+o.at.slice(0,10)+')\n'+asText(o);save();head.lastChild.textContent='Added ✓'},'outline'));
+  out.append(head);drawRows(out,t,o,o.name)};
+ go.onclick=async()=>{const tool=cur(),q=clean(input.value);if(!q)return input.focus();go.disabled=true;go.textContent='Running…';
+  try{const r=await runTool(tool.id,q);t.toolOut={name:tool.name,q,at:new Date().toISOString(),...r}}catch(e){t.toolOut={name:tool.name,q,at:new Date().toISOString(),rows:[],error:e.message}}
+  if(!t.term)t.term=q;save();go.disabled=false;go.textContent='Run';if(active()===t&&t.view==='Tools')show_()};
+ show_();setTimeout(()=>input.focus());
+}
+// ---- AI agent (OpenAI-compatible chat completions with tool calls) ----
+const ais={
+ kimi:{label:'Kimi · Moonshot API',base:'https://api.moonshot.ai/v1',key:'MOONSHOT_API_KEY',prefer:/kimi-k3|kimi-k2\.[6-9]|kimi/,href:'https://platform.moonshot.ai/console/api-keys'},
+ openrouter:{label:'OpenRouter (Kimi and 300+ models)',base:'https://openrouter.ai/api/v1',key:'OPENROUTER_API_KEY',prefer:/^moonshotai\/kimi-k3|^moonshotai\//,href:'https://openrouter.ai/keys'},
+ ollama:{label:'Ollama · on this PC',base:'http://localhost:11434/v1',key:null,prefer:/kimi|qwen3|llama/},
+ openai:{label:'OpenAI',base:'https://api.openai.com/v1',key:'OPENAI_API_KEY',prefer:/^gpt-5/,href:'https://platform.openai.com/api-keys'},
+ anthropic:{label:'Anthropic',base:'https://api.anthropic.com/v1',key:'ANTHROPIC_API_KEY',prefer:/opus|sonnet/,href:'https://console.anthropic.com/settings/keys'},
+ custom:{label:'Other OpenAI-compatible',base:'',key:'CUSTOM_API_KEY',prefer:/./}
+};
+const aiCfg=()=>{let c;try{c=JSON.parse(localStorage.getItem('crb.atlas.ai'))}catch{}c={p:'kimi',models:{},base:'',...c};if(!ais[c.p])c.p='kimi';return c};
+const saveAi=c=>localStorage.setItem('crb.atlas.ai',JSON.stringify(c));
+function aiHeaders(p){const a=ais[p],h={'Content-Type':'application/json'};if(a.key){h.Authorization='Bearer {{key:'+a.key+'}}';if(p==='anthropic'){h['x-api-key']='{{key:ANTHROPIC_API_KEY}}';h['anthropic-version']='2023-06-01'}}if(p==='openrouter'){h['HTTP-Referer']='https://brknue.github.io/apps/atlas/';h['X-Title']='Atlas'}return h}
+const aiBase=c=>(c.p==='custom'?c.base:ais[c.p].base).replace(/\/+$/,'');
+async function listModels(c){const r=await getJSON(aiBase(c)+'/models',{headers:aiHeaders(c.p),timeout:30});return(r.data||r.models||[]).map(m=>m.id||m.name).filter(Boolean).sort().reverse()}
+async function pickModel(c){if(c.models[c.p])return c.models[c.p];const ids=await listModels(c),best=ids.find(id=>ais[c.p].prefer.test(id))||ids[0];if(!best)throw Error('No models available from this provider.');c.models[c.p]=best;saveAi(c);return best}
+const toolSpecs=tools.map(x=>({type:'function',function:{name:x.id,description:x.name+': '+x.about,parameters:{type:'object',properties:{query:{type:'string',description:'Example: '+x.hint}},required:['query']}}}));
+const system=()=>'You are Atlas, an open-source intelligence (OSINT) research agent inside the Atlas app. Today is '+new Date().toDateString()+'. Use the tools to gather public evidence before you answer, and call several when that helps. Cite every fact with the URL or tool it came from, give dates, and keep confirmed facts apart from inference. Say what you could not verify. Work only with publicly available information; refuse to help stalk, harass or expose private individuals, or to break into systems.';
+async function agent(t,text,redraw){
+ const c=aiCfg();t.chat.push({role:'user',content:text});t.busy=true;t.agentError='';if(!t.term)t.term=text.slice(0,60);save();redraw();
+ try{
+  if(c.p!=='ollama'&&!keyNames.includes(ais[c.p].key))throw Error('Save your API key for '+ais[c.p].label+' first, or switch to Ollama.');
+  const model=await pickModel(c);
+  for(let step=0;step<12;step++){
+   const messages=[{role:'system',content:system()},...t.chat.slice(-40).map(({role,content,tool_calls,tool_call_id,reasoning_content})=>({role,content:content??'',...(tool_calls?{tool_calls}:{}),...(tool_call_id?{tool_call_id}:{}),...(reasoning_content?{reasoning_content}:{})}))];
+   while(messages[1]&&messages[1].role==='tool')messages.splice(1,1);
+   const r=await http(aiBase(c)+'/chat/completions',{method:'POST',headers:aiHeaders(c.p),timeout:600,body:JSON.stringify({model,messages,tools:toolSpecs,tool_choice:'auto'})});
+   let data;try{data=JSON.parse(r.body)}catch{throw Error('HTTP '+r.status+' from the AI provider')}
+   if(r.status>=400||data.error)throw Error((data.error?.message||data.error||('HTTP '+r.status))+(r.status===404?' · check the model name':''));
+   const m=data.choices?.[0]?.message;if(!m)throw Error('The model sent no answer.');
+   t.chat.push({role:'assistant',content:m.content||'',...(m.tool_calls?.length?{tool_calls:m.tool_calls}:{}),...(m.reasoning_content?{reasoning_content:m.reasoning_content}:{})});save();redraw();
+   if(!m.tool_calls?.length)break;
+   for(const call_ of m.tool_calls){let out;try{const args=JSON.parse(call_.function.arguments||'{}');out=asText(await runTool(call_.function.name,args.query??Object.values(args)[0]))}catch(e){out='Error: '+e.message}
+    t.chat.push({role:'tool',tool_call_id:call_.id,name:call_.function.name,content:out.slice(0,7000)});save();redraw()}
+  }
+ }catch(e){t.agentError=e.message}
+ t.busy=false;if(t.chat.length>80)t.chat=t.chat.slice(-80);save();redraw();
+}
+function linkify(text){const f=document.createDocumentFragment();String(text).split(/(https?:\/\/[^\s)\]>"']+)/).forEach((s,i)=>f.append(i%2?link(s,s):s));return f}
+function ollamaBox(){
+ const box=el('div',null,'card flat'),log=el('pre',null,'log'),model=el('input'),list=el('datalist');
+ list.id='ollama-models';for(const [v,n] of [['kimi-k3.1-pro:cloud','Kimi K3.1 Pro, strongest Kimi (runs on Ollama cloud, needs ollama signin)'],['kimi-k2.6:cloud','Kimi K2.6 (Ollama cloud)'],['qwen3:8b','Fully offline · fits an 8 GB GPU'],['llama3.1:8b','Fully offline · fits an 8 GB GPU']]){const o=new Option(n,v);list.append(o)}
+ model.setAttribute('list','ollama-models');model.value=localStorage.getItem('crb.atlas.pull')||'kimi-k3.1-pro:cloud';model.setAttribute('aria-label','Model to pull');model.oninput=()=>localStorage.setItem('crb.atlas.pull',model.value);
+ const row=el('div',null,'bar');row.append(btn('Install Ollama',()=>call('repo',{name:'ollama',action:'install'}).catch(e=>log.textContent=e.message),'outline'),model,btn('Pull model',()=>call('repo',{name:'ollama',action:'pull',model:clean(model.value)}).catch(e=>log.textContent=e.message),'primary'));
+ log.hidden=true;if(!host)row.querySelectorAll('button').forEach(b=>b.disabled=true);
+ box.append(el('b','Offline AI with Ollama'),el('p','Kimi K3.1 Pro is the strongest Kimi model, but at 2.8 trillion parameters it cannot run on a home PC: through Ollama it runs as a cloud model (run “ollama signin” once). For a fully offline agent pull qwen3:8b or another model that fits your GPU, then pick it under Model.'),row,list,log);
+ return[box,s=>{const o=s.ollama;if(o){log.hidden=false;log.textContent=(o.installed?'Ollama installed · ':'Ollama not installed · ')+o.state+(o.log?'\n'+o.log.slice(-1500):'')}}]
+}
+function panelAgent(t,root,bar){
+ const c=aiCfg(),a=ais[c.p];
+ bar.append(el('h2','AI agent'),el('small','Uses the 13 OSINT tools on its own'));
+ const set=el('div',null,'card flat settings'),prov=el('select'),model=el('input'),models=el('datalist'),base=el('input');
+ for(const [k,v] of Object.entries(ais))prov.add(new Option(v.label,k));prov.value=c.p;prov.setAttribute('aria-label','AI provider');
+ prov.onchange=()=>{c.p=prov.value;saveAi(c);render()};
+ models.id='ai-models';model.setAttribute('list','ai-models');model.placeholder='Automatic: newest '+(c.p==='kimi'||c.p==='openrouter'||c.p==='ollama'?'Kimi':'')+' model';model.value=c.models[c.p]||'';model.setAttribute('aria-label','Model');
+ model.onchange=()=>{c.models[c.p]=clean(model.value);saveAi(c)};
+ const load=btn('Load models',async()=>{load.textContent='Loading…';try{const ids=await listModels(c);models.replaceChildren(...ids.map(id=>new Option(id,id)));load.textContent=ids.length+' models ▾';model.focus()}catch(e){load.textContent='Load models';err.textContent=e.message}},'outline');
+ const line=el('div',null,'bar');line.append(prov,model,load);set.append(line,models);
+ if(c.p==='custom'){base.placeholder='https://host/v1';base.value=c.base;base.setAttribute('aria-label','Base URL');base.onchange=()=>{c.base=clean(base.value);saveAi(c)};set.append(base)}
+ if(a.key)set.append(keyField(a.key,a.label+' key',a.href));
+ const err=el('p','','warning');set.append(err);root.append(set);
+ let update=null;if(c.p==='ollama'){const [box,u]=ollamaBox();root.append(box);update=u}
+ const log=el('div',null,'chat'),form=el('div',null,'bar filters'),input=el('textarea'),send=btn('Ask','', 'primary');
+ input.placeholder='Example: What can you find about example.com: owner, hosting, history and exposed services?';input.rows=2;input.setAttribute('aria-label','Ask the agent');
+ form.append(input,send);root.append(log,form);
+ const redraw=()=>{if(active()!==t||t.view!=='Agent')return;log.replaceChildren();
+  if(!t.chat.length)log.append(el('p','Ask a research question. The agent chooses tools such as DNS, WHOIS, IP intelligence, news, username search and web pages, then answers with sources.','empty'));
+  for(const m of t.chat){
+   if(m.role==='user')log.append(el('div',m.content,'msg user'));
+   else if(m.role==='assistant'){if(m.content){const d=el('div',null,'msg ai');d.append(linkify(m.content));log.append(d)}for(const k of m.tool_calls||[]){let q='';try{q=Object.values(JSON.parse(k.function.arguments||'{}'))[0]||''}catch{}log.append(el('div','⚙ '+((tools.find(x=>x.id===k.function.name)||{}).name||k.function.name)+' · '+q,'msg tool'))}}
+   else if(m.role==='tool'){const d=el('details',null,'msg result'),s=el('summary','Result · '+m.content.length+' characters');d.append(s,el('pre',m.content));log.append(d)}
+  }
+  if(t.busy)log.append(el('div','Working…','msg tool pulse'));if(t.agentError)log.append(el('p',t.agentError,'warning'));
+  send.disabled=t.busy;log.scrollTop=log.scrollHeight};
+ send.onclick=()=>{const q=clean(input.value);if(!q||t.busy)return;input.value='';agent(t,q,redraw)};
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send.click()}};
+ const tools_=el('div',null,'bar');tools_.append(btn('Copy chat to notes',()=>{t.notes+=(t.notes?'\n\n':'')+t.chat.filter(m=>m.content&&m.role!=='tool').map(m=>(m.role==='user'?'Q: ':'A: ')+m.content).join('\n\n');save()},'outline'),btn('Clear chat',()=>{if(confirm('Clear this chat?')){t.chat=[];t.agentError='';save();redraw()}},'outline'));
+ root.append(tools_);redraw();
+ if(update&&host){const tick=()=>call('status',{}).then(update).catch(()=>{});tick();poller=setInterval(tick,1500)}
+}
+// ---- GitHub tools installed and run on this PC ----
+const repos=[
+ {id:'eye',name:'God’s Eye View',by:'jcdavis131/gods-eye-view',about:'Photorealistic 3D globe: live aircraft, ships, satellites, earthquakes, wildfires, water, infrastructure and economy layers. Works with no keys.',hosted:'https://eye.jcamd.com/',needs:'Needs Node.js 20 or newer. The first start compiles for a few minutes.',keys:['OPENSKY_CLIENT_ID','OPENSKY_CLIENT_SECRET']},
+ {id:'osiris',name:'OSIRIS',by:'simplifaisoul/osiris',about:'Real-time global intelligence dashboard: flights, 17,000+ public cameras, quakes, fires, 24/7 news, cyber threats and recon tools.',hosted:'https://osirisai.live/',needs:'Needs Node.js 20 or newer. Its map needs your own tile server in BASEMAP_URL; without one use the hosted OSIRIS.',keys:['BASEMAP_URL','BASEMAP_TILESET','SHODAN_API_KEY','CLOUDFLARE_API_TOKEN','GEMINI_API_KEY_1','ETHERSCAN_API_KEY','HELIUS_API_KEY','N2YO_API_KEY','AIS_API_KEY','OPENSKY_CLIENT_ID','OPENSKY_CLIENT_SECRET']},
+ {id:'bluehood',name:'Bluehood',by:'dannymcc/bluehood',about:'Passive Bluetooth scanner: which devices are around you, what they are and when they appear. Educational: it shows how much Bluetooth reveals.',needs:'Needs Python 3.11 or newer and Bluetooth. On Windows it scans Bluetooth LE only.',keys:[]},
+ {id:'openplanter',name:'OpenPlanter',by:'ShinMegamiBoson/OpenPlanter',about:'Recursive investigation agent: resolves entities across datasets, searches the web and writes evidence-backed findings.',needs:'Needs Python 3.10 or newer and an AI provider below, or Ollama.',keys:['OPENROUTER_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','CEREBRAS_API_KEY','EXA_API_KEY']}
+];
+function panelRepos(t,root,bar){
+ bar.append(el('h2','GitHub tools'),el('small','Installed and run on this PC · open in Atlas tabs'));
+ if(!host){root.append(el('p','Installing and running GitHub tools needs the Atlas Windows app.','warning'));const a=link('↓ Download Atlas for Windows','https://brknue.github.io/apps/atlas/Atlas.exe','primary');root.append(a)}
+ const updates=[];
+ for(const r of repos){
+  const card=el('div',null,'card flat repo'),head=el('div',null,'bar'),pill=el('span','…','pill'),log=el('pre',null,'log'),acts=el('div',null,'bar');
+  head.append(el('b',r.name),pill);card.append(head,el('small',r.by),el('p',r.about),el('p',r.needs));
+  const act=a=>call('repo',{name:r.id,action:a}).catch(e=>{log.textContent=e.message});
+  const ins=btn('Install',()=>act('install'),'outline'),start=btn('Start',()=>act('start'),'primary'),open=btn('Open in tab',()=>{location.href='http://localhost:'+({eye:3101,osiris:3102,bluehood:3103})[r.id]+'/'},'primary'),stop=btn('Stop',()=>act('stop'),'outline');
+  acts.append(ins);if(r.id!=='openplanter')acts.append(start,open);acts.append(stop);
+  if(r.hosted)acts.append(link('Hosted version ↗',r.hosted));acts.append(link('Source ↗','https://github.com/'+r.by));
+  card.append(acts);
+  if(r.id==='openplanter'){
+   const task=el('textarea'),prov=el('select'),model=el('input'),run=btn('Run investigation',async()=>{try{await call('repo',{name:'openplanter',action:'task',task:task.value,provider:prov.value,model:clean(model.value)})}catch(e){log.textContent=e.message}},'primary');
+   task.placeholder='Example: Map the ownership and hosting of example.com and write findings with sources.';task.rows=3;task.style.minHeight='80px';
+   for(const p of ['openrouter','openai','anthropic','cerebras','ollama','auto'])prov.add(new Option(p,p));model.placeholder='Model (blank = provider default, e.g. moonshotai/kimi-… on OpenRouter)';
+   const row=el('div',null,'bar');row.append(prov,model,run);card.append(task,row);
+  }
+  const keys=el('details',null,'keys');keys.append(el('summary',r.keys.length?'API keys ('+r.keys.length+', optional unless noted)':'No keys needed'));for(const k of r.keys)keys.append(keyField(k));if(r.keys.length)card.append(keys);
+  log.hidden=true;if(!host){[ins,start,open,stop].forEach(b=>b.disabled=true);pill.textContent='Windows app only'}
+  card.append(log);root.append(card);
+  updates.push(s=>{const x=s[r.id];if(!x)return;pill.textContent=x.state==='idle'?(x.installed?'installed':'not installed'):x.state;pill.className='pill '+x.state;
+   ins.textContent=x.installed?'Update':'Install';const busy=/installing|running|starting/.test(x.state);ins.disabled=busy;start.disabled=busy||!x.installed;open.disabled=x.state!=='running';stop.disabled=!busy;log.textContent=x.log||'';log.hidden=!x.log;log.scrollTop=log.scrollHeight});
+ }
+ const [box,u]=ollamaBox();root.append(box);updates.push(u);
+ if(host){const tick=()=>call('status',{}).then(s=>updates.forEach(f=>f(s))).catch(()=>{});tick();poller=setInterval(tick,1500)}
+}
+const panels={Tools:panelTools,Agent:panelAgent,Repos:panelRepos};
+
 const jobs=new WeakMap();
 $('search').onsubmit=e=>{
  e.preventDefault();const t=active(),term=$('q').value.trim();if(!term)return;
@@ -172,5 +399,5 @@ $('search').onsubmit=e=>{
  finally{clearTimeout(timer);if(jobs.get(t)===job){t.pending--;save();if(t===active()&&t.view==='Results')render()}}
  })
 };
-show(index);
+show(index);loadKeys().then(()=>{if(['Agent','Repos'].includes(active().view))render()});
 </script></body></html>

@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using Microsoft.Web.WebView2.Core;
 [assembly:AssemblyTitle("CRB Atlas")]
-[assembly:AssemblyVersion("2.0.0.0")]
+[assembly:AssemblyVersion("3.0.0.0")]
 class Launcher {
  public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CRB","Atlas");
  static readonly string sdk=Path.Combine(Root,"sdk-1.0.864.35");
@@ -55,7 +55,7 @@ class Launcher {
    var web=Path.Combine(Root,"workspace");Directory.CreateDirectory(web);
    string page;
    using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Atlas.html")))page=reader.ReadToEnd();
-   if(!page.Contains("309 sources")||!page.EndsWith("</html>"))throw new Exception("Workspace incomplete.");
+   if(!page.Contains("data-atlas=\"3\"")||!page.EndsWith("</html>"))throw new Exception("Workspace incomplete.");
    if(!test)File.WriteAllText(Path.Combine(web,"index.html"),page);
    return Start(web,test);
   }catch(Exception e){if(test)Console.Error.WriteLine(e);else MessageBox.Show(e.Message+"\nAtlas requires the Microsoft Edge WebView2 runtime. Web edition: https://brknue.github.io/apps/atlas/","Atlas",MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}
@@ -82,25 +82,25 @@ class AtlasWindow:Form {
   b.FlatAppearance.BorderSize=0;b.Click+=(o,e)=>run();return b;
  }
  public AtlasWindow(string path){
-  folder=path;Text="Atlas   /   CRB";Width=1280;Height=880;MinimumSize=new Size(780,480);BackColor=ink;ForeColor=Color.White;Font=new Font("Segoe UI",10);
+  folder=path;Text="Atlas 3   /   CRB";Width=1280;Height=880;MinimumSize=new Size(780,480);BackColor=ink;ForeColor=Color.White;Font=new Font("Segoe UI",10);
   var bar=new Panel{Dock=DockStyle.Top,Height=44,Width=ClientSize.Width};
   bar.Controls.Add(ActionButton("+  Tab",6,74,()=>Open(Home),true));
-  bar.Controls.Add(ActionButton("←",84,36,()=>{if(Current!=null&&Current.CoreWebView2.CanGoBack)Current.CoreWebView2.GoBack();},false));
-  bar.Controls.Add(ActionButton("→",120,36,()=>{if(Current!=null&&Current.CoreWebView2.CanGoForward)Current.CoreWebView2.GoForward();},false));
+  bar.Controls.Add(ActionButton("\u2190",84,36,()=>{if(Current!=null&&Current.CoreWebView2.CanGoBack)Current.CoreWebView2.GoBack();},false));
+  bar.Controls.Add(ActionButton("\u2192",120,36,()=>{if(Current!=null&&Current.CoreWebView2.CanGoForward)Current.CoreWebView2.GoForward();},false));
   bar.Controls.Add(ActionButton("Reload",156,66,()=>{if(Current!=null)Current.CoreWebView2.Reload();},false));
   url.SetBounds(236,11,bar.Width-505,24);url.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top;url.BackColor=Color.FromArgb(35,35,35);url.ForeColor=Color.White;url.BorderStyle=BorderStyle.FixedSingle;
-  url.KeyDown+=(o,e)=>{if(e.KeyCode!=Keys.Enter)return;e.SuppressKeyPress=true;var target=url.Text.Trim();if(target.IndexOf("://")<0)target="https://"+target;if(Allowed(target))Open(target);else status.Text="Only valid HTTPS addresses can open.";};
+  url.KeyDown+=(o,e)=>{if(e.KeyCode!=Keys.Enter)return;e.SuppressKeyPress=true;var target=url.Text.Trim();if(target.IndexOf("://")<0)target=(target.StartsWith("localhost")||target.StartsWith("127.0.0.1")?"http://":"https://")+target;if(Allowed(target))Open(target);else status.Text="  Only HTTPS addresses (or local tools on localhost) can open.";};
   bar.Controls.Add(url);
   var install=ActionButton("Install to Desktop",bar.Width-251,156,Install,false);
   install.Anchor=AnchorStyles.Right|AnchorStyles.Top;bar.Controls.Add(install);
-  var close=ActionButton("Close ×",bar.Width-89,84,CloseTab,false);close.Anchor=AnchorStyles.Right|AnchorStyles.Top;bar.Controls.Add(close);
+  var close=ActionButton("Close \u00d7",bar.Width-89,84,CloseTab,false);close.Anchor=AnchorStyles.Right|AnchorStyles.Top;bar.Controls.Add(close);
   tabs.Dock=DockStyle.Fill;tabs.SizeMode=TabSizeMode.Fixed;tabs.ItemSize=new Size(175,32);tabs.DrawMode=TabDrawMode.OwnerDrawFixed;
   tabs.DrawItem+=(o,e)=>{if(e.Index<0||e.Index>=tabs.TabCount)return;var rect=e.Bounds;bool selected=tabs.SelectedIndex==e.Index;e.Graphics.FillRectangle(selected?Brushes.Black:Brushes.DimGray,rect);TextRenderer.DrawText(e.Graphics,tabs.TabPages[e.Index].Text,Font,rect,selected?orange:Color.White,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);};
   tabs.SelectedIndexChanged+=(o,e)=>Sync();
-  status.Dock=DockStyle.Bottom;status.Height=24;status.Text="  Starting Atlas…";status.ForeColor=Color.Silver;
+  status.Dock=DockStyle.Bottom;status.Height=24;status.Text="  Starting Atlas\u2026";status.ForeColor=Color.Silver;
   Controls.Add(tabs);Controls.Add(status);Controls.Add(bar);
   Shown+=async(o,e)=>{try{env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Launcher.Root,"Browser"),null);Open(Home);}catch(Exception ex){status.Text=ex.Message;}};
-  FormClosing+=(o,e)=>{foreach(TabPage p in tabs.TabPages)if(p.Tag!=null)((CoreWebView2Controller)p.Tag).Close();};
+  FormClosing+=(o,e)=>{Repos.StopAll();foreach(TabPage p in tabs.TabPages)if(p.Tag!=null)((CoreWebView2Controller)p.Tag).Close();};
  }
  void Install(){
   if(MessageBox.Show("Install Atlas for your Windows account and add an Atlas shortcut to your desktop?","Install Atlas",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
@@ -122,7 +122,7 @@ class AtlasWindow:Form {
    MessageBox.Show("Atlas is installed. Open it from your desktop or Crimson.","Atlas");
   }catch(Exception e){MessageBox.Show(e.Message,"Installation failed");}
  }
- static bool Allowed(string address){Uri u;return Uri.TryCreate(address,UriKind.Absolute,out u)&&u.Scheme=="https"&&u.UserInfo.Length==0&&!String.IsNullOrEmpty(u.Host);}
+ static bool Allowed(string address){Uri u;return Uri.TryCreate(address,UriKind.Absolute,out u)&&u.UserInfo.Length==0&&!String.IsNullOrEmpty(u.Host)&&(u.Scheme=="https"||(u.Scheme=="http"&&(u.Host=="localhost"||u.Host=="127.0.0.1")));}
  void Sync(){
   foreach(TabPage page in tabs.TabPages){var c=page.Tag as CoreWebView2Controller;if(c!=null)c.IsVisible=page==tabs.SelectedTab;}
   if(Current!=null){Current.Bounds=tabs.SelectedTab.ClientRectangle;url.Text=Current.CoreWebView2.Source;status.Text="  "+url.Text;}
@@ -136,18 +136,20 @@ class AtlasWindow:Form {
  }
  async void Open(string address){
   if(env==null||!Allowed(address))return;
-  var page=new TabPage("Loading…"){BackColor=ink};tabs.TabPages.Add(page);tabs.SelectedTab=page;
+  var page=new TabPage("Loading\u2026"){BackColor=ink};tabs.TabPages.Add(page);tabs.SelectedTab=page;
   try{
    var controller=await env.CreateCoreWebView2ControllerAsync(page.Handle);
    if(page.IsDisposed||IsDisposed){controller.Close();return;}
    page.Tag=controller;controller.Bounds=page.ClientRectangle;
    page.Resize+=(s,e)=>{if(page.Tag!=null)controller.Bounds=page.ClientRectangle;};
    var browser=controller.CoreWebView2;
-   browser.Settings.AreHostObjectsAllowed=false;browser.Settings.IsWebMessageEnabled=false;
+   browser.Settings.AreHostObjectsAllowed=false;
    bool home=address==Home;
+   browser.Settings.IsWebMessageEnabled=home;
+   if(home)browser.WebMessageReceived+=(s,e)=>{Uri src;if(Uri.TryCreate(e.Source,UriKind.Absolute,out src)&&src.Host==Host)Bridge.Handle(browser,e.TryGetWebMessageAsString());};
    if(home)browser.SetVirtualHostNameToFolderMapping(Host,folder,CoreWebView2HostResourceAccessKind.Deny);
    browser.NavigationStarting+=(s,e)=>{
-    if(!Allowed(e.Uri)){e.Cancel=true;status.Text="  Non-HTTPS navigation blocked.";return;}
+    if(!Allowed(e.Uri)){e.Cancel=true;status.Text="  Blocked a non-HTTPS address.";return;}
     if(home&&new Uri(e.Uri).Host!=Host){var next=e.Uri;e.Cancel=true;BeginInvoke(new Action(()=>Open(next)));}
    };
    browser.NewWindowRequested+=(s,e)=>{e.Handled=true;var target=e.Uri;if(Allowed(target)&&e.IsUserInitiated)BeginInvoke(new Action(()=>Open(target)));};
