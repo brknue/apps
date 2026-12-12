@@ -1,7 +1,7 @@
 {
   "name": "secondbrain",
   "productName": "SecondBrain",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A map of your notes, with Claude and Codex connected.",
   "main": "main.js",
   "private": true,

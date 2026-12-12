@@ -37,7 +37,7 @@ function ensure(dir) {
 
 function links(body) {
   const out = new Set();
-  for (const m of String(body).matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim().toLowerCase());
+  for (const m of String(body).matchAll(/\[\[([^\]|#\\]+)\\?(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim().toLowerCase()); // [[a\|b]]: the \ escapes | inside tables
   return [...out];
 }
 

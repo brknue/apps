@@ -49,5 +49,6 @@ try {
   assert.strictEqual(fs.readFileSync(path.join(dir, '06 Journal', 'Daily', '2026-12-12.md'), 'utf8'), 'edited', 'a note in a subfolder is edited in place');
   assert.strictEqual(brain.write(dir, { title: 'New idea', body: 'x' }).category, '01 Inbox');
   assert.deepStrictEqual(brain.props('---\ntags: [a, #b]\nstatus: "active"\n---\n').tags, ['a', 'b']);
+  assert.deepStrictEqual(brain.links('| [[Vault map.canvas\\|Vault map]] |'), ['vault map.canvas']);
   console.log('ok');
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }

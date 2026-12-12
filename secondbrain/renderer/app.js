@@ -206,7 +206,7 @@
     const inline = (x) => esc(x)
       .replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\W)\*([^*]+)\*/g, '$1<i>$2</i>')
       .replace(/==([^=]+)==/g, '<mark>$1</mark>')
-      .replace(/!?\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (m, t, lab) => `<button type="button" class="lnk" data-page="${t.trim()}">${lab || t}</button>`)
+      .replace(/!?\[\[([^\]|#\\]+)(?:#[^\]|\\]*)?\\?(?:\|([^\]]+))?\]\]/g, (m, t, lab) => `<button type="button" class="lnk" data-page="${t.trim()}">${lab || t}</button>`)
       .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
       .replace(/(^|\s)#([A-Za-z][\w/-]*)/g, '$1<span class="chip">#$2</span>');
     let html = '', list = null, quote = false, code = false, table = false;
