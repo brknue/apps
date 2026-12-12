@@ -36,7 +36,6 @@ main h1:not(.vh),.wrap>h1:not(.vh),.wrap main>h1{letter-spacing:-.03em;font-weig
 .navbtn{border-color:transparent!important;border-radius:999px!important;background:transparent;color:var(--mut)!important;transition:background .2s,color .2s}
 @media (hover:hover){.navbtn:hover{background:var(--hover)!important;color:var(--fg)!important}}
 .navbtn[aria-current=page]{background:var(--btn)!important;color:var(--btnfg)!important;font-weight:650}
-.navbtn[href$="/crimson/renderer/"]::before{content:"";width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--acc)}
 select,.iconbtn{border-radius:999px!important;background:var(--surf)!important;border-color:var(--line)!important;transition:background .2s,border-color .2s}
 @media (hover:hover){.iconbtn:hover:not(:disabled),select:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))!important}}
 

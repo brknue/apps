@@ -8,6 +8,7 @@ const R = SITE + 'research/';
 window.CRB_DATA = {
   // group: the small heading shown above the entries in the Apps menu
   apps: [
+    { group: 'Desktop', name: 'Atlas', note: 'public sources, research tabs and notes', launch: 'atlas', url: SITE + 'apps/atlas/' },
     { group: 'Desktop', name: 'OLLM', note: 'local AI workspace: download, install or start', panel: 'ollm', url: SITE + 'OLLM/' },
     { group: 'Desktop', name: 'CrbHub', note: 'privacy + security hub for Windows', launch: 'crbhub', url: 'https://github.com/brknue/crbhub' },
     { group: 'Desktop', name: 'CrbPDF', note: '124 PDF tools, offline', launch: 'crbpdf', url: 'https://github.com/brknue/apps/releases' },
@@ -80,6 +81,7 @@ window.CRB_DATA = {
     ],
   },
   homepages: [
+    { group: 'Sites', name: 'DIY', note: 'brknue.github.io/DIY', url: SITE + 'DIY/' },
     { group: 'Sites', name: 'plain', note: 'every CRB project', url: SITE + 'Claude/' },
     { group: 'Sites', name: 'Learning', note: 'brknue.github.io/learning', url: SITE + 'learning/' },
     { group: 'Sites', name: 'Games', note: 'brknue.github.io/games', url: SITE + 'games/' },

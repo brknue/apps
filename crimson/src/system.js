@@ -148,6 +148,7 @@ async function copyOptimizerToUsb(drive) {
 
 // Known desktop apps from github.com/brknue: start them if they're installed.
 const APPS = {
+  atlas: ['Atlas', 'Atlas.exe'],
   crbhub: ['CrbHub', 'CrbHub.exe'],
   crbpdf: ['CrbPDF', 'CrbPDF.exe'],
   // Budget, Cards, Tasks, Calc: Windows installers from the webapps-v* release (per-user install)

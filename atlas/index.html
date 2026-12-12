@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://en.wikipedia.org https://api.crossref.org https://openlibrary.org; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Atlas · CRB</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--accent:#ff862e;--edge:#292929;--muted:#a5a5a5}
+body{margin:0;background:#080808;color:#f5f4f0;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+button,input,textarea,select{color:inherit;font:inherit;background:transparent;border:0;min-width:0}button,a,select{cursor:pointer}a{color:inherit;text-decoration:none}
+button,a,select{border-radius:8px}button,a{padding:9px 13px}button:hover,a:hover{background:#242424;color:white}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header,.row,.tab,#tabs,.bar,form,.actions,nav{display:flex;align-items:center;gap:8px}
+header{background:#101010;border-bottom:1px solid var(--edge);padding:10px 24px;min-height:62px}
+.brand{font-size:19px;letter-spacing:-.6px;font-weight:650;margin-right:20px;gap:10px}.brand svg{width:30px}
+#tabs{overflow:auto;scrollbar-width:thin;max-width:52vw;gap:4px;padding:3px}
+.tab{border-radius:8px;flex:none;gap:0;color:#bbb}.tab.active{background:#262626;color:white}
+.tab button:first-child{width:135px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.tab button+button{color:#aaa;padding:4px 10px}.tab.active:before{content:'';background:var(--accent);width:3px;height:15px;border-radius:4px;margin-left:10px}
+#plus{font-size:23px;padding:0 10px}.actions{margin-left:auto;font-size:13px;white-space:nowrap}.outline{border:1px solid #404040}
+.shell{max-width:1240px;margin:auto;padding:0 4vw 50px}
+.hero{position:relative;padding:64px 0 34px;isolation:isolate;overflow:hidden}
+.hero svg{position:absolute;z-index:-1;right:2%;top:9px;height:330px}
+.eyebrow,small{font-size:11px;font-weight:650;letter-spacing:1.55px;text-transform:uppercase;color:var(--muted)}
+.eyebrow{color:var(--accent)}h1{font-size:clamp(34px,4.2vw,58px);letter-spacing:-.05em;line-height:1.13;font-weight:550;margin:12px 0}
+p{margin:6px 0;color:var(--muted)}h2{font-size:18px;margin:0;font-weight:600;letter-spacing:-.35px}
+form{padding:7px 8px 7px 18px;background:#151515;border:1px solid #414141;border-radius:14px;margin-top:30px;box-shadow:0 9px 28px #0006}
+form:focus-within{border-color:#b15c22}input{flex:1;font-size:16px;padding:8px 0}input:focus{outline:none}
+select{background:#151515;border-left:1px solid #383838;border-radius:0;padding:7px 10px;font-size:14px}
+.primary{background:var(--accent);color:#160c03;font-weight:650;padding:11px 22px}.primary:hover{color:black;background:#ffa05b}
+nav{border-bottom:1px solid var(--edge);gap:24px;margin-bottom:26px}nav button{padding:12px 0;border-radius:0;color:#aaa;border-bottom:2px solid transparent}nav button:hover{background:none}nav button.on{color:white;border-color:var(--accent)}
+.bar{justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card,.result,.empty,textarea{background:#111;border:1px solid var(--edge);border-radius:12px;padding:20px;overflow-wrap:anywhere}
+.card{display:block;min-height:133px}.card:hover{background:#171717;border-color:#555}.card b{display:block;font-weight:600;margin-top:13px;font-size:17px}.card p,.result p{font-size:14px}.arrow{float:right;color:#aaa;font-size:17px}
+.result{display:flex;gap:16px;justify-content:space-between;align-items:center;margin-bottom:10px}.result a{padding:0;display:block;font-size:17px;font-weight:600}.result a:hover{color:var(--accent);background:none}.result button{flex:none}
+textarea{width:100%;resize:vertical;min-height:200px;line-height:1.6}.empty{text-align:center;padding:35px 10px}
+footer{font-size:13px;color:var(--muted);margin:30px 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}footer a{color:#ddd}footer span{margin-right:auto}
+[hidden]{display:none!important}.warning{color:#ffb574;font-size:14px;margin-bottom:12px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero svg{opacity:.42;right:-110px}.hero{padding-top:40px}header{flex-wrap:wrap;padding:10px 4vw}#tabs{order:3;max-width:calc(100% - 50px)}#plus{order:4}.actions{width:calc(100% - 125px);justify-content:flex-end}.brand{margin:0}.actions a{padding:7px}.tab button:first-child{width:110px}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}form{flex-wrap:wrap;padding:9px}input{flex-basis:100%;padding:8px}select{flex:1;border:0}.hero{padding:28px 0 18px}.hero svg{opacity:.22}.actions{gap:2px;font-size:12px;width:auto}.actions a{padding:6px}.brand{font-size:16px;gap:5px}.brand svg{width:24px}nav{gap:16px;font-size:14px}.result{align-items:flex-start;flex-direction:column}.shell{padding-bottom:10px}.card{min-height:110px}.card b{margin-top:5px}}
+</style></head>
+<body><header><div class="brand row"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#ff862e"/><g fill="none" stroke="#170e06" stroke-width="2.1" transform="rotate(-28 20 20)"><circle cx="20" cy="20" r="12"/><ellipse cx="20" cy="20" rx="5.6" ry="12"/><path d="M8 20h24"/></g></svg>Atlas</div><div id="tabs" aria-label="Research tabs"></div><button id="plus" title="New tab" aria-label="New tab">+</button>
+<div class="actions"><a href="https://brknue.github.io/Claude/" target="_blank" rel="noopener">CRB Plain ↗</a><a href="https://github.com/brknue/OLLM/releases/download/v0.2.1/OLLM-Setup-0.2.1.exe" class="outline" title="Windows installer · v0.2.1">↓ Download OLLM</a></div></header>
+<main class="shell"><div class="hero"><svg id="world" viewBox="0 0 360 360" aria-hidden="true"></svg>
+<div class="eyebrow">Open source intelligence</div><h1>Research workspace</h1>
+<p>Search public records, compare sources and keep notes.</p>
+<form id="search"><input id="q" aria-label="Research topic" placeholder="Search a topic, place or publication" maxlength="240" required><select id="scope" aria-label="Search provider"><option value="all">All 3 sources</option><option>Wikipedia</option><option>Crossref</option><option>Open Library</option></select><button class="primary">Search</button></form></div>
+<nav id="views" aria-label="Workspace"></nav><div id="content" aria-live="polite"></div>
+<footer><span id="status">Saved on this device</span><a href="https://brknue.github.io/apps/" target="_blank" rel="noopener">Apps ↗</a><a href="https://github.com/brknue/apps/tree/main/atlas" target="_blank" rel="noopener">GitHub ↗</a><a class="outline" id="win" href="https://brknue.github.io/apps/atlas/Atlas.exe" download>↓ Windows app</a></footer>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+$('win').hidden=location.protocol==='file:';
+const world=$('world');
+let lines='<g transform="rotate(-24 180 180)" fill="none" stroke="#404040" stroke-width=".85"><circle cx="180" cy="180" r="157"/>';
+for(let i=1;i<8;i++) lines+='<ellipse cx="180" cy="180" rx="'+157*Math.sin(i*Math.PI/16)+'" ry="157"/>';
+for(let i=-6;i<=6;i++){let y=157*Math.sin(i*Math.PI/14),w=Math.sqrt(157*157-y*y);lines+='<path d="M'+(180-w)+' '+(180+y)+'q'+w+' '+(w*.22)+' '+2*w+' 0"/>'}
+world.innerHTML=lines+'<ellipse cx="180" cy="180" rx="178" ry="48" stroke="#a65c29"/><circle fill="#ff862e" stroke="none" cx="313" cy="148" r="4"/></g>';
+const directory=[
+ ['Maps','God’s Eye View','Explore occupations, markets and weather.','https://eye.jcamd.com/'],
+ ['Imagery','NASA Worldview','Compare satellite imagery by date.','https://worldview.earthdata.nasa.gov/'],
+ ['News','OSIRIS AI','Open the external world news dashboard.','https://osirisai.live/'],
+ ['Research','OpenAlex','Find publications and citation networks.','https://openalex.org/'],
+ ['Documents','OpenPlanter','Explore the public data analysis project on GitHub.','https://github.com/ShinMegamiBoson/OpenPlanter'],
+ ['Data','World Bank','Compare economic and development indicators.','https://data.worldbank.org/'],
+ ['Archive','Internet Archive','Find archived publications and media.','https://archive.org/'],
+ ['Reports','ReliefWeb','Read humanitarian reports and situation updates.','https://reliefweb.int/'],
+ ['Data','Eurostat','Explore official European statistics.','https://ec.europa.eu/eurostat/']
+];
+const providers={
+ Wikipedia:{site:'https://en.wikipedia.org/wiki/Special:Search?search=',url:q=>'https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=6&srsearch='+q,read:r=>r.query.search.map(x=>[x.title,'https://en.wikipedia.org/?curid='+Number(x.pageid),x.wordcount+' words'])},
+ Crossref:{site:'https://search.crossref.org/?q=',url:q=>'https://api.crossref.org/works?rows=6&query.bibliographic='+q,read:r=>r.message.items.filter(x=>x.DOI&&x.title?.length).map(x=>[x.title[0],'https://doi.org/'+encodeURI(x.DOI),[x.publisher,x.published?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' · ')])},
+ 'Open Library':{site:'https://openlibrary.org/search?q=',url:q=>'https://openlibrary.org/search.json?limit=6&fields=key,title,author_name,first_publish_year&q='+q,read:r=>r.docs.map(x=>[x.title,'https://openlibrary.org'+x.key,[x.author_name?.[0],x.first_publish_year].filter(Boolean).join(' · ')])}
+};
+const blank=()=>({q:'',scope:'all',view:'Sources',notes:'',saved:[],rows:[],errors:[],term:'',pending:0});
+let tabs=[],index=0;
+const key='crb.atlas.v1',active=()=>tabs[index],views=['Sources','Results','Saved','Notes'];
+try{
+ const data=JSON.parse(localStorage.getItem(key));
+ if(data?.tabs?.length&&data.tabs.every(t=>typeof t.q==='string'&&Array.isArray(t.saved)&&views.includes(t.view))){
+ tabs=data.tabs.map(t=>({...blank(),...t,pending:0}));index=data.index in tabs?data.index:0}
+}catch{}
+if(!tabs.length)tabs.push(blank());
+function save(){
+ try{localStorage.setItem(key,JSON.stringify({tabs,index}));$('status').textContent='Saved on this device'}
+ catch{$('status').textContent='Storage unavailable · export notes before closing'}
+}
+function el(name,text,cls){let n=document.createElement(name);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function btn(label,fn,cls){let b=el('button',label,cls);b.onclick=fn;return b}
+function link(text,url,cls){let a=el('a',text,cls);if(/^https:\/\//i.test(url)){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}return a}
+function show(i){index=i;$('q').value=active().q;$('scope').value=active().scope;render();save()}
+function add(){tabs.push(blank());show(tabs.length-1);$('tabs').scrollLeft=$('tabs').scrollWidth;$('q').focus()}
+function closeTab(i){
+ let t=tabs[i];if((t.notes||t.saved.length)&&!confirm('Close this tab and remove its saved items and notes?'))return;
+ tabs.splice(i,1);if(!tabs.length)tabs.push(blank());show(Math.min(index-(i<index?1:0),tabs.length-1))
+}
+$('plus').onclick=add;
+$('q').oninput=e=>{active().q=e.target.value;save()};
+$('scope').onchange=e=>{active().scope=e.target.value;save()};
+document.addEventListener('keydown',e=>{if(!e.ctrlKey||e.altKey)return;
+ const k=e.key.toLowerCase();if(!['t','w','k','enter'].includes(k))return;e.preventDefault();
+ if(k==='t'||k==='enter')add();else if(k==='w')closeTab(index);else $('q').select()
+});
+function exportTab(t){
+ const text=['# '+(t.term||'Atlas research'),new Date().toISOString(),t.notes,'## Sources',...t.saved.map(r=>r.title+' · '+r.source+'\n'+r.url+'\nSaved '+r.at)].join('\n\n');
+ const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download='Atlas-'+(index+1)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function render(){
+ const t=active(),root=$('content');root.replaceChildren();$('tabs').replaceChildren();$('views').replaceChildren();
+ tabs.forEach((v,i)=>{const box=el('div',null,'tab'+(i===index?' active':'')),name=v.term||v.notes.trim().split('\n')[0]||'New tab';
+ const b=btn(name,()=>show(i));b.title=name;b.setAttribute('aria-pressed',String(i===index));
+ const close=btn('×',()=>closeTab(i));close.setAttribute('aria-label','Close '+name);box.append(b,close);$('tabs').append(box)});
+ for(const v of views){let b=btn(v+(v==='Saved'?' '+t.saved.length:''),()=>{t.view=v;render();save()},t.view===v?'on':'');b.setAttribute('aria-pressed',String(t.view===v));$('views').append(b)}
+ const bar=el('div',null,'bar');root.append(bar);
+ if(t.view==='Sources'){
+ bar.append(el('h2','Source directory'),el('small','External links ↗'));const grid=el('div',null,'grid');root.append(grid);
+ for(const [type,name,info,url] of directory){const a=link('',url,'card');a.append(el('span','↗','arrow'),el('small',type),el('b',name),el('p',info));grid.append(a)}
+ return}
+ if(t.view==='Notes'){
+ bar.append(el('h2','Research notes'),btn('Export notes & sources',()=>exportTab(t),'primary'));
+ const input=el('textarea');input.placeholder='Record findings, uncertainties and follow-up questions…';input.setAttribute('aria-label','Research notes');input.value=t.notes;input.oninput=()=>{t.notes=input.value;save()};root.append(input,el('p','Notes stay in this tab on this device. Export a copy before closing the tab.'));return}
+ const saved=t.view==='Saved',list=saved?t.saved:t.rows;
+ bar.append(el('h2',saved?'Saved sources':(t.term?'Results for “'+t.term+'”':'Search results')));
+ if(saved)bar.append(btn('Export',()=>exportTab(t),'outline'));else{
+ if(t.pending)bar.append(el('p','Searching '+t.pending+'…'));
+ for(const name of t.errors){const p=el('p',name+' is unavailable. ','warning');p.append(link('Search directly ↗',providers[name].site+encodeURIComponent(t.term)));root.append(p)}
+ }
+ if(!list.length&&(saved||!t.pending))root.append(el('p',saved?'Save results to collect sources in this tab.':t.term?'No results received. Try a different topic or provider.':'Enter a search above to get started.','empty'));
+ for(const r of list){
+ const row=el('div',null,'result'),copy=el('div'),pos=t.saved.findIndex(x=>x.url===r.url);
+ copy.append(el('small',r.source),link(r.title+' ↗',r.url),el('p',r.detail));
+ row.append(copy,btn(pos<0?'Save':saved?'Remove':'Saved ✓',()=>{if(pos<0)t.saved.push({...r,at:new Date().toISOString()});else t.saved.splice(pos,1);save();render()},'outline'));root.append(row)
+ }
+}
+const jobs=new WeakMap();
+$('search').onsubmit=e=>{
+ e.preventDefault();const t=active(),term=$('q').value.trim();if(!term)return;
+ const names=t.scope==='all'?Object.keys(providers):[t.scope],job={};jobs.set(t,job);
+ Object.assign(t,{q:term,term,rows:[],errors:[],pending:names.length,view:'Results'});render();save();
+ names.forEach(async name=>{
+ const service=providers[name],ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ try{
+ const res=await fetch(service.url(encodeURIComponent(term)),{signal:ctrl.signal,credentials:'omit'});
+ if(!res.ok)throw Error();const rows=service.read(await res.json());
+ if(jobs.get(t)===job)t.rows.push(...rows.map(([title,url,detail])=>({source:name,title,url,detail})))
+ }catch{if(jobs.get(t)===job)t.errors.push(name)}
+ finally{clearTimeout(timer);if(jobs.get(t)===job){t.pending--;save();if(t===active()&&t.view==='Results')render()}}
+ })
+};
+show(index);
+</script></body></html>

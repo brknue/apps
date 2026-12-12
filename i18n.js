@@ -8,6 +8,7 @@ window.CRB_APPS_I18N = {
     moreNote: 'This opens the page through Google Translate, so Google sees this page. Continue?',
     projects: 'Projects', learning: 'Learning', research: 'Research', games: 'Games',
     dark: 'Dark mode', light: 'Light mode',
+    atlasD: 'Search publications, compare public sources and export notes in separate tabs.',
     intro: 'Apps by CRB — use them in your browser or download them for your computer. More coming soon.',
     open: 'Open', github: 'GitHub', made: 'Made by CRB with Claude.', source: 'Source',
     download: 'Download', dlChoose: 'Choose a download', dlWinSetup: 'Windows (installer)', dlWinPortable: 'Windows (portable, no install)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
@@ -21,6 +22,7 @@ window.CRB_APPS_I18N = {
     moreNote: 'Das öffnet die Seite über Google Übersetzer, Google sieht also diese Seite. Weiter?',
     projects: 'Projekte', learning: 'Lernen', research: 'Forschung', games: 'Spiele',
     dark: 'Dunkelmodus', light: 'Hellmodus',
+    atlasD: 'Publikationen durchsuchen, öffentliche Quellen vergleichen und Notizen aus Tabs exportieren.',
     intro: 'Apps von CRB — im Browser nutzen oder für den eigenen Computer herunterladen. Weitere folgen bald.',
     open: 'Öffnen', github: 'GitHub', made: 'Gemacht von CRB mit Claude.', source: 'Quelle',
     download: 'Herunterladen', dlChoose: 'Download wählen', dlWinSetup: 'Windows (Installer)', dlWinPortable: 'Windows (portabel, ohne Installation)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (ZIP)',
@@ -34,6 +36,7 @@ window.CRB_APPS_I18N = {
     moreNote: 'Bu, sayfayı Google Çeviri üzerinden açar; Google bu sayfayı görür. Devam edilsin mi?',
     projects: 'Projeler', learning: 'Öğrenme', research: 'Araştırma', games: 'Oyunlar',
     dark: 'Koyu mod', light: 'Açık mod',
+    atlasD: 'Yayınları ara, açık kaynakları karşılaştır ve sekmelerdeki notlarını dışa aktar.',
     intro: 'CRB uygulamaları — tarayıcında kullan ya da bilgisayarına indir. Yakında daha fazlası.',
     open: 'Aç', github: 'GitHub', made: 'CRB tarafından Claude ile yapıldı.', source: 'Kaynak',
     download: 'İndir', dlChoose: 'İndirme seç', dlWinSetup: 'Windows (kurulum)', dlWinPortable: 'Windows (taşınabilir, kurulumsuz)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
@@ -47,6 +50,7 @@ window.CRB_APPS_I18N = {
     moreNote: 'Esto abre la página a través de Google Translate, así que Google verá esta página. ¿Continuar?',
     projects: 'Proyectos', learning: 'Aprender', research: 'Investigación', games: 'Juegos',
     dark: 'Modo oscuro', light: 'Modo claro',
+    atlasD: 'Busca publicaciones, compara fuentes públicas y exporta notas por pestaña.',
     intro: 'Apps de CRB — úsalas en tu navegador o descárgalas para tu ordenador. Pronto habrá más.',
     open: 'Abrir', github: 'GitHub', made: 'Hecho por CRB con Claude.', source: 'Código',
     download: 'Descargar', dlChoose: 'Elige una descarga', dlWinSetup: 'Windows (instalador)', dlWinPortable: 'Windows (portátil, sin instalar)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
@@ -60,6 +64,7 @@ window.CRB_APPS_I18N = {
     moreNote: 'Cela ouvre la page via Google Traduction : Google verra cette page. Continuer ?',
     projects: 'Projets', learning: 'Apprendre', research: 'Recherche', games: 'Jeux',
     dark: 'Mode sombre', light: 'Mode clair',
+    atlasD: 'Recherchez des publications, comparez les sources publiques et exportez les notes de vos onglets.',
     intro: 'Applications de CRB — utilisez-les dans votre navigateur ou téléchargez-les pour votre ordinateur. D’autres à venir.',
     open: 'Ouvrir', github: 'GitHub', made: 'Fait par CRB avec Claude.', source: 'Source',
     download: 'Télécharger', dlChoose: 'Choisir un téléchargement', dlWinSetup: 'Windows (installateur)', dlWinPortable: 'Windows (portable, sans installation)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
@@ -77,6 +82,8 @@ window.CRB_APPS_I18N = {
 
 /* The apps shown on the hub. Add a new one here (and a description key above). */
 window.CRB_APPS = [
+  { id: 'atlas', name: 'Atlas', tag: 'atlasD', url: '/apps/atlas/', repo: 'https://github.com/brknue/apps/tree/main/atlas', plat: 'Windows · Web · OSINT',
+    downloads: [{ k: 'dlWinPortable', url: '/apps/atlas/Atlas.exe' }] },
   { id: 'crimson', name: 'Crimson', tag: 'crimsonD', url: '/apps/crimson/', repo: 'https://github.com/brknue/apps/tree/main/crimson', plat: 'Windows',
     downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/apps/releases/download/crimson-v1.6.0/Crimson-Windows-1.6.0.zip' }] },
   { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/apps/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows',
