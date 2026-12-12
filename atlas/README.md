@@ -1,16 +1,23 @@
-# Atlas
+# CRB Atlas 2
 
-[Open the web app](https://brknue.github.io/apps/atlas/) · [Download Atlas for Windows](https://brknue.github.io/apps/atlas/Atlas.exe)
+[Download Atlas.exe for Windows x64](https://brknue.github.io/apps/atlas/Atlas.exe?v=2) · [Use the web workspace](https://brknue.github.io/apps/atlas/)
 
-Atlas is a public-source research workspace. The portable Windows launcher requires Windows 10/11 with Microsoft Edge and .NET Framework 4.8. The executable is unsigned. SHA-256 for version 1.0.0:
+The Windows app hosts HTTPS sites in native WebView2 tabs. Open Atlas.exe, then choose **Install to Desktop** to install it for your account, add a shortcut and let Crimson 1.7.1 find it. The portable app also works without installation. It is unsigned.
 
-    667352B57E44B0D3C1318957C62CE5D7A6121F6203BD48EF019795509ACC399F
+SHA-256 of the published executable
 
-Run build.cmd in this folder to rebuild it with the Windows .NET Framework compiler. Atlas.exe --self-test checks Edge discovery and the embedded workspace. For direct launch from an updated Crimson build, place Atlas.exe in %LOCALAPPDATA%\Programs\Atlas. The web version also works independently.
+    D95E13459B9E62E9E882C81FED079ADF109FC7ADC90973810341B5491DAD838C
 
 ## Using Atlas
 
-- Choose a provider and search. All sources sends your query to Wikipedia, Crossref and Open Library. Results depend on network access, service availability and usage limits. Each provider has a direct fallback.
-- Use + for an independent tab. Save results, compare them, add notes and export a text file with dated citations. Open tabs restore on the same device. Closing a tab removes its data.
-- The directory opens third-party sites separately. Their terms, accounts and fees are independent. Atlas does not install these tools. OLLM links directly to the official Windows installer for v0.2.1.
-- The Windows launcher extracts the embedded page to %LOCALAPPDATA%\CRB\Atlas and opens it in Edge app mode. Notes, queries and results use local browser storage, unencrypted, separate from the web edition. Export before clearing browser data. Avoid confidential material.
+- Search articles and books with Wikipedia, Crossref and Open Library. Choosing all three sends the query to all three providers. Online access and provider limits apply.
+- Filter the directory by country, keyword or domain. The nine featured tools are followed by 300 distinct HTTPS hosts from [Open Knowledge’s public domain portal directory](https://github.com/okfn/dataportals.org), marked active when selected. The registry is a snapshot. Individual sites may move or require sign-in.
+- The upper tab strip controls websites. The workspace tabs separate searches, sources and notes. Save results and export dated citations with your notes before closing a research tab. Multiple views of the workspace use the same local storage.
+- Data is stored locally without encryption in the WebView2 profile. The web edition and the Windows edition use separate storage. Avoid confidential material.
+- God’s Eye View and OSIRIS open their hosted interfaces in the Windows app. Third-party sites can restrict embedding or authentication. Camera, location, microphone and other permission requests are denied. OpenPlanter is a separate desktop product. Its official MSI link is available below the directory. Atlas does not install third-party projects or run their code as local agents.
+
+## Requirements
+
+Windows x64, .NET Framework 4.8 and the Microsoft Edge WebView2 Evergreen Runtime. The app uses the Microsoft WebView2 SDK 1.0.864.35 with the installed browser runtime. It looks for the pinned Microsoft binaries in its own SDK cache and an existing compatible Logi installation. Otherwise it retrieves the official Microsoft NuGet package on first run. Both DLL hashes must match the pinned values.
+
+Build with build.cmd followed by the path to the .NET Framework Microsoft.Web.WebView2.Core.dll from that SDK. Atlas.exe --self-test checks the SDK, runtime and embedded HTML. Installed files are under %LOCALAPPDATA%\\Programs\\Atlas. The app data folder is %LOCALAPPDATA%\\CRB\\Atlas.

@@ -8,7 +8,7 @@ window.CRB_APPS_I18N = {
     moreNote: 'This opens the page through Google Translate, so Google sees this page. Continue?',
     projects: 'Projects', learning: 'Learning', research: 'Research', games: 'Games',
     dark: 'Dark mode', light: 'Light mode',
-    atlasD: 'Search publications, compare public sources and export notes in separate tabs.',
+    atlasD: 'Browse 309 public sources in Windows tabs, search publications and export research notes.',
     intro: 'Apps by CRB — use them in your browser or download them for your computer. More coming soon.',
     open: 'Open', github: 'GitHub', made: 'Made by CRB with Claude.', source: 'Source',
     download: 'Download', dlChoose: 'Choose a download', dlWinSetup: 'Windows (installer)', dlWinPortable: 'Windows (portable, no install)', dlAndroid: 'Android (APK)', dlWinZip: 'Windows (zip)',
@@ -83,7 +83,7 @@ window.CRB_APPS_I18N = {
 /* The apps shown on the hub. Add a new one here (and a description key above). */
 window.CRB_APPS = [
   { id: 'atlas', name: 'Atlas', tag: 'atlasD', url: '/apps/atlas/', repo: 'https://github.com/brknue/apps/tree/main/atlas', plat: 'Windows · Web · OSINT',
-    downloads: [{ k: 'dlWinPortable', url: '/apps/atlas/Atlas.exe' }] },
+    downloads: [{ k: 'dlWinPortable', url: '/apps/atlas/Atlas.exe?v=2' }] },
   { id: 'crimson', name: 'Crimson', tag: 'crimsonD', url: '/apps/crimson/', repo: 'https://github.com/brknue/apps/tree/main/crimson', plat: 'Windows',
     downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/apps/releases/download/crimson-v1.7.1/Crimson-Windows-1.7.1.zip' }] },
   { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/apps/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows',
