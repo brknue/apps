@@ -14,6 +14,9 @@
 
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295; };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // one colour per category (pink, violet, sky, mint, amber, coral, lilac, lime, ...)
+  const PALETTE = ['255,107,154', '143,123,255', '76,195,255', '94,242,194', '255,198,92', '255,138,76', '199,139,255', '126,224,129', '255,232,140', '120,160,255'];
+  const label = (name) => name.replace(/^\d+\s+/, '');   // "02 Projects" -> "Projects" (the number only sorts the folders)
   const ago = (ms) => { const d = Math.floor((Date.now() - ms) / 86400000); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
 
   // ---- 3D layout: categories on a ring around the hole, notes in a cloud around their category ----
@@ -21,7 +24,8 @@
     const R = 19;
     cats = [...new Set(notes.map((n) => n.category))].sort().map((name, i, all) => {
       const a = (i / all.length) * Math.PI * 2;
-      return { name, x: Math.cos(a) * R, y: (hash(name) - 0.5) * 6, z: Math.sin(a) * R, count: notes.filter((n) => n.category === name).length };
+      const rgb = PALETTE[i % PALETTE.length];
+      return { name, label: label(name), rgb, x: Math.cos(a) * R, y: (hash(name) - 0.5) * 6, z: Math.sin(a) * R, count: notes.filter((n) => n.category === name).length };
     });
     const cmap = new Map(cats.map((c) => [c.name, c]));
     for (const n of notes) {
@@ -30,6 +34,7 @@
       const th = u * Math.PI * 2, ph = Math.acos(2 * w - 1);
       n.x = c.x + rr * Math.sin(ph) * Math.cos(th); n.y = c.y + rr * Math.cos(ph) * 0.55; n.z = c.z + rr * Math.sin(ph) * Math.sin(th);
       n.size = 1.1 + Math.min(2.6, n.links.length * 0.5 + n.body.length / 4000);
+      n.rgb = c.rgb; n.phase = u * 6.283;
     }
     dust = Array.from({ length: 900 }, (_, i) => {
       const a = hash('da' + i) * Math.PI * 2, r = 12 + Math.pow(hash('dr' + i), 0.7) * 22;
@@ -81,9 +86,13 @@
     for (const d of dust) { const p = project(d.x, d.y, d.z); if (p) { const s = d.s > 0.85 ? 1.6 : 1; cx.fillRect(p.x, p.y, s, s); } }
     // links
     for (const n of notes) n.p = project(n.x, n.y, n.z);
-    cx.lineWidth = 0.6; cx.strokeStyle = 'rgba(255,255,255,.14)'; cx.beginPath();
-    for (const n of notes) for (const l of n.links) { const m = byTitle.get(l); if (m && n.p && m.p) { cx.moveTo(n.p.x, n.p.y); cx.lineTo(m.p.x, m.p.y); } }
-    cx.stroke();
+    cx.lineWidth = 0.7;
+    for (const n of notes) {
+      if (!n.p) continue;
+      cx.strokeStyle = 'rgba(' + n.rgb + ',.15)'; cx.beginPath();
+      for (const l of n.links) { const m = byTitle.get(l); if (m && m.p) { cx.moveTo(n.p.x, n.p.y); cx.lineTo(m.p.x, m.p.y); } }
+      cx.stroke();
+    }
     const focus = selected || hover;
     if (focus && focus.p) {
       const key = focus.title.toLowerCase();
@@ -98,9 +107,10 @@
     // stars, far ones first
     const vis = notes.filter((n) => n.p).sort((a, b) => a.p.k - b.p.k);
     for (const n of vis) {
-      const hot = n === focus, r = n.size * Math.min(2.2, n.p.k) * (hot ? 1.5 : 1), g = r * (hot ? 8 : 5);
+      const tw = 1 + 0.12 * Math.sin(t * 0.0021 + n.phase);
+      const hot = n === focus, r = n.size * Math.min(2.2, n.p.k) * (hot ? 1.5 : tw), g = r * (hot ? 8 : 5.5);
       const grad = cx.createRadialGradient(n.p.x, n.p.y, 0, n.p.x, n.p.y, g);
-      grad.addColorStop(0, hot ? 'rgba(255,255,255,.95)' : 'rgba(255,248,235,.6)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+      grad.addColorStop(0, hot ? 'rgba(255,255,255,.95)' : 'rgba(' + n.rgb + ',.75)'); grad.addColorStop(0.35, 'rgba(' + n.rgb + ',' + (hot ? '.45' : '.22') + ')'); grad.addColorStop(1, 'rgba(' + n.rgb + ',0)');
       cx.fillStyle = grad; cx.beginPath(); cx.arc(n.p.x, n.p.y, g, 0, Math.PI * 2); cx.fill();
       cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(n.p.x, n.p.y, r, 0, Math.PI * 2); cx.fill();
       if (hot) { cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(n.p.x - g * 0.9, n.p.y); cx.lineTo(n.p.x + g * 0.9, n.p.y); cx.moveTo(n.p.x, n.p.y - g * 0.9); cx.lineTo(n.p.x, n.p.y + g * 0.9); cx.stroke(); }
@@ -109,7 +119,8 @@
     cx.textAlign = 'center';
     for (const c of cats) {
       const p = project(c.x, c.y, c.z); if (!p) continue;
-      cx.font = '600 13px system-ui,Segoe UI,sans-serif'; cx.fillStyle = '#f2f2f2'; cx.fillText(c.name, p.x, p.y - 14);
+      cx.font = '600 13px system-ui,Segoe UI,sans-serif'; cx.fillStyle = '#f4f2ff'; cx.fillText(c.label, p.x, p.y - 14);
+      cx.fillStyle = 'rgb(' + c.rgb + ')'; cx.beginPath(); cx.arc(p.x, p.y - 30, 3, 0, Math.PI * 2); cx.fill();
       cx.font = '11px system-ui,Segoe UI,sans-serif'; cx.fillStyle = '#8a8a8a'; cx.fillText(c.count + (c.count === 1 ? ' idea' : ' ideas'), p.x, p.y + 1);
     }
     const home = project(0, -2.2, 0);
@@ -176,7 +187,7 @@
     const groups = {};
     for (const n of list) (groups[n.category] = groups[n.category] || []).push(n);
     for (const c of Object.keys(groups).sort()) {
-      const og = document.createElement('optgroup'); og.label = c;
+      const og = document.createElement('optgroup'); og.label = label(c);
       for (const n of groups[c].sort((a, b) => a.title.localeCompare(b.title))) { const o = document.createElement('option'); o.value = n.title; o.textContent = n.title; og.appendChild(o); }
       sel.appendChild(og);
     }
@@ -189,40 +200,65 @@
   });
   $('pick').addEventListener('change', function () { const n = byTitle.get(this.value.toLowerCase()); if (n) openNote(n, true); });
 
-  // minimal Markdown: headings, lists, bold, italics, code, web links and [[page links]]
+  // Markdown as Obsidian writes it: properties block (shown as tags), headings, lists, tasks, quotes and
+  // callouts, tables, code blocks, rules, bold, italics, highlights, code, web links, [[page links]] and ![[embeds]]
   function md(src) {
-    const inline = (s) => esc(s)
+    const inline = (x) => esc(x)
       .replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\W)\*([^*]+)\*/g, '$1<i>$2</i>')
-      .replace(/\[\[([^\]|#]+)(?:\|([^\]]+))?\]\]/g, (m, t, label) => `<button type="button" class="lnk" data-page="${t.trim()}">${label || t}</button>`)
-      .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    let html = '', list = false;
-    for (const line of String(src).split(/\r?\n/)) {
-      const h = /^(#{1,4})\s+(.*)/.exec(line), li = /^\s*[-*]\s+(.*)/.exec(line);
-      if (li) { if (!list) { html += '<ul>'; list = true; } html += '<li>' + inline(li[1]) + '</li>'; continue; }
-      if (list) { html += '</ul>'; list = false; }
+      .replace(/==([^=]+)==/g, '<mark>$1</mark>')
+      .replace(/!?\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (m, t, lab) => `<button type="button" class="lnk" data-page="${t.trim()}">${lab || t}</button>`)
+      .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/(^|\s)#([A-Za-z][\w/-]*)/g, '$1<span class="chip">#$2</span>');
+    let html = '', list = null, quote = false, code = false, table = false;
+    const close = () => { if (list) { html += '</' + list + '>'; list = null; } if (quote) { html += '</blockquote>'; quote = false; } if (table) { html += '</table>'; table = false; } };
+    for (const line of String(src).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').split(/\r?\n/)) {
+      if (/^\s*```/.test(line)) { close(); html += code ? '</code></pre>' : '<pre><code>'; code = !code; continue; }
+      if (code) { html += esc(line) + '\n'; continue; }
+      const h = /^(#{1,4})\s+(.*)/.exec(line), task = /^\s*[-*]\s+\[( |x|X)\]\s+(.*)/.exec(line), li = /^\s*[-*]\s+(.*)/.exec(line), ol = /^\s*\d+[.)]\s+(.*)/.exec(line), q = /^>\s?(.*)/.exec(line), tr = /^\s*\|(.+)\|\s*$/.exec(line);
+      if (q) {
+        if (list || table) close();
+        const co = /^\[!(\w+)\][-+]?\s*(.*)/.exec(q[1]);
+        if (!quote) { html += '<blockquote' + (co ? ' class="callout ' + esc(co[1].toLowerCase()) + '"' : '') + '>'; quote = true; }
+        html += co ? '<p class="ctitle">' + inline(co[2] || co[1]) + '</p>' : (q[1].trim() ? '<p>' + inline(q[1]) + '</p>' : '');
+        continue;
+      }
+      if (tr) {
+        if (/^[\s|:-]+$/.test(tr[1])) continue;                       // the |---|---| line
+        if (!table) { close(); html += '<table>'; table = true; }
+        html += '<tr>' + tr[1].split('|').map((c) => '<td>' + inline(c.trim()) + '</td>').join('') + '</tr>'; continue;
+      }
+      const kind = task || li ? 'ul' : ol ? 'ol' : null;
+      if (kind) {
+        if (list !== kind) { close(); html += '<' + kind + (task ? ' class="tasks"' : '') + '>'; list = kind; }
+        html += task ? '<li class="' + (task[1] === ' ' ? 'todo' : 'done') + '">' + inline(task[2]) + '</li>' : '<li>' + inline((li || ol)[1]) + '</li>';
+        continue;
+      }
+      close();
       if (h) html += `<h${Math.min(4, h[1].length + 1)}>${inline(h[2])}</h${Math.min(4, h[1].length + 1)}>`;
+      else if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) html += '<hr>';
       else if (line.trim()) html += '<p>' + inline(line) + '</p>';
     }
-    return html + (list ? '</ul>' : '');
+    close();
+    return html + (code ? '</code></pre>' : '');
   }
   const art = () => $('note');
   function openNote(n, keepSearch) {
     selected = n; flyTo(n); showPanel(true); if (!keepSearch) fillPick(notes);
-    art().innerHTML = `<span class="tag">${esc(n.category)}</span><h2>${esc(n.title)}</h2><p class="dim">Updated ${esc(new Date(n.mtime).toLocaleDateString())} · ${ago(n.mtime)}</p>` +
+    art().innerHTML = `<span class="tag" style="--c:${(cats.find((c) => c.name === n.category) || {}).rgb || '255,255,255'}">${esc(label(n.category))}</span>${(n.tags || []).map((t) => `<span class="chip">#${esc(t)}</span>`).join('')}<h2>${esc(n.title)}</h2><p class="dim">Updated ${esc(new Date(n.mtime).toLocaleDateString())} · ${ago(n.mtime)}</p>` +
       '<div class="row"><button type="button" class="pbtn" id="editBtn">Edit</button><button type="button" class="pbtn" id="fileBtn">Open file ↗</button></div>' +
-      md(n.body.replace(/^#\s+.*\n?/, ''));
+      md(n.body.replace(/^(---\r?\n[\s\S]*?\r?\n---\r?\n?)?\s*#\s+.*\n?/, '$1'));
     $('editBtn').onclick = () => edit(n);
     $('fileBtn').onclick = () => api.openFile(n);
   }
   art().addEventListener('click', (e) => {
     const b = e.target.closest('[data-page]'); if (!b) return;
     const n = byTitle.get(b.dataset.page.toLowerCase());
-    if (n) openNote(n); else edit({ title: b.dataset.page, category: selected ? selected.category : 'Reference notes', body: '# ' + b.dataset.page + '\n\n' });
+    if (n) openNote(n); else edit({ title: b.dataset.page, category: selected ? selected.category : '01 Inbox', body: '# ' + b.dataset.page + '\n\n' });
   });
   function edit(n) {
     const isNew = !byTitle.has(String(n.title || '').toLowerCase());
     art().innerHTML = `<input class="in" id="eTitle" value="${esc(n.title || '')}" placeholder="Title" aria-label="Title">` +
-      `<input class="in" id="eCat" value="${esc(n.category || 'Reference notes')}" list="catList" aria-label="Category" style="margin-top:8px"><datalist id="catList">${cats.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>` +
+      `<input class="in" id="eCat" value="${esc(n.category || '01 Inbox')}" list="catList" aria-label="Category" style="margin-top:8px"><datalist id="catList">${cats.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>` +
       `<textarea id="eBody" aria-label="Text" style="margin-top:8px">${esc(n.body || '')}</textarea>` +
       '<div class="row" style="margin-top:8px"><button type="button" class="pbtn" id="saveBtn">Save</button><button type="button" class="pbtn" id="cancelBtn">Cancel</button></div><p class="dim" id="eMsg"></p>';
     $('eBody').focus();
@@ -234,7 +270,7 @@
       } catch (e) { $('eMsg').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
     };
   }
-  $('newBtn').onclick = () => edit({ title: '', category: selected ? selected.category : 'Reference notes', body: '' });
+  $('newBtn').onclick = () => edit({ title: '', category: selected ? selected.category : '01 Inbox', body: '' });
 
   // ---- data ----
   async function reload() {

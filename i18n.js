@@ -78,13 +78,13 @@ window.CRB_APPS_I18N = {
 /* The apps shown on the hub. Add a new one here (and a description key above). */
 window.CRB_APPS = [
   { id: 'crimson', name: 'Crimson', tag: 'crimsonD', url: '/apps/crimson/', repo: 'https://github.com/brknue/apps/tree/main/crimson', plat: 'Windows',
-    downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/apps/releases/download/crimson-v1.5.0/Crimson-Windows-1.5.0.zip' }] },
+    downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/apps/releases/download/crimson-v1.6.0/Crimson-Windows-1.6.0.zip' }] },
   { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/apps/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows',
     downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/crbhub/releases/latest/download/CrbHub-Windows.zip' }] },
   { id: 'crbpdf', name: 'CrbPDF', tag: 'crbpdfD', url: '/apps/crbpdf/', repo: 'https://github.com/brknue/apps/tree/main/crbpdf', plat: 'Web · Windows · Android · iPhone/iPad',
     downloads: [{ k: 'dlWinSetup', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Setup-1.0.0.exe' }, { k: 'dlWinPortable', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Portable-1.0.0.exe' }, { k: 'dlAndroid', url: 'https://github.com/brknue/apps/releases/download/crbpdf-v1.0.0/CrbPDF-Android-1.0.0.apk' }] },
   { id: 'secondbrain', name: 'Second Brain', tag: 'secondbrainD', url: '/apps/secondbrain/', repo: 'https://github.com/brknue/apps/tree/main/secondbrain', plat: 'Windows',
-    downloads: [{ k: 'dlWinSetup', url: 'https://github.com/brknue/apps/releases/download/secondbrain-v1.0.1/SecondBrain-Setup-1.0.1.exe' }] },
+    downloads: [{ k: 'dlWinSetup', url: 'https://github.com/brknue/apps/releases/download/secondbrain-v1.1.0/SecondBrain-Setup-1.1.0.exe' }] },
   { id: 'budget', name: 'Budget', tag: 'budgetD', url: '/apps/budget/', repo: 'https://github.com/brknue/apps/tree/main/budget', platKey: 'webWinAndroid',
     downloads: [{ k: 'dlWinSetup', url: 'https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Budget-Setup-1.0.0.exe' }, { k: 'dlAndroid', url: 'https://github.com/brknue/apps/releases/download/webapps-v1.0.0/Budget-Android-1.0.0.apk' }] },
   { id: 'cards', name: 'Cards', tag: 'cardsD', url: '/apps/cards/', repo: 'https://github.com/brknue/apps/tree/main/cards', platKey: 'webWinAndroid',

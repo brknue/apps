@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apps": {
     "budget": { "name": "Budget", "desc": "Income and spending by month and category. Everything stays on your device." },
     "cards": { "name": "Cards", "desc": "Flashcards with spaced repetition. Make decks, import lists, study offline." },

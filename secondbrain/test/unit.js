@@ -32,5 +32,22 @@ try {
   assert.ok(/hi \[\[Welcome\]\]/.test(mcp.handle(dir, { id: 4, method: 'tools/call', params: { name: 'read_note', arguments: { title: 'from agent' } } }).content[0].text));
   assert.strictEqual(mcp.handle(dir, { id: 5, method: 'tools/call', params: { name: 'read_note', arguments: { title: 'nope' } } }).isError, true);
   assert.throws(() => mcp.handle(dir, { id: 6, method: 'bogus' }));
+  // Obsidian vault layout: subfolders belong to their top folder, _Templates and .obsidian are skipped
+  fs.mkdirSync(path.join(dir, '06 Journal', 'Daily'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '_Templates'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '.obsidian'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '06 Journal', 'Daily', '2026-12-12.md'), '---\ntype: daily\ntags:\n  - journal\n  - "#review"\n---\n# Today\nsee [[Welcome]]');
+  fs.writeFileSync(path.join(dir, '_Templates', 'Daily note.md'), '# {{date}}');
+  fs.writeFileSync(path.join(dir, '.obsidian', 'x.md'), 'no');
+  fs.writeFileSync(path.join(dir, 'Loose.md'), 'top level');
+  const day = brain.find(dir, '2026-12-12');
+  assert.strictEqual(day.category, '06 Journal');
+  assert.deepStrictEqual(day.tags, ['journal', 'review']);
+  assert.strictEqual(day.type, 'daily');
+  assert.ok(!brain.find(dir, 'Daily note') && !brain.find(dir, 'x') && !brain.find(dir, 'Loose'), 'templates, settings and loose files are skipped');
+  brain.write(dir, { title: '2026-12-12', body: 'edited' });
+  assert.strictEqual(fs.readFileSync(path.join(dir, '06 Journal', 'Daily', '2026-12-12.md'), 'utf8'), 'edited', 'a note in a subfolder is edited in place');
+  assert.strictEqual(brain.write(dir, { title: 'New idea', body: 'x' }).category, '01 Inbox');
+  assert.deepStrictEqual(brain.props('---\ntags: [a, #b]\nstatus: "active"\n---\n').tags, ['a', 'b']);
   console.log('ok');
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }

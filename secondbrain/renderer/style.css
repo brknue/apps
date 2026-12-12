@@ -34,3 +34,32 @@ header button:hover,#ctrl button:hover,.row button:hover,.pbtn:hover{border-colo
 #ctrl{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(14,14,14,.7);border:1px solid #262626;border-radius:999px;padding:5px}
 #ctrl button{border:0;width:34px;height:30px;padding:0}
 :focus-visible{outline:2px solid #ffb070;outline-offset:2px}
+/* v1.1: glass panel, category colours, and what Obsidian notes contain (tags, tasks, callouts, tables, code) */
+#panel{background:linear-gradient(180deg,rgba(22,20,34,.82),rgba(10,10,16,.88));border-color:rgba(255,255,255,.09);box-shadow:0 30px 80px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(16px) saturate(1.3)}
+#ctrl{background:rgba(16,14,26,.6);border-color:rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+#q,#pick,#panel textarea,#panel .in{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.09);transition:border-color .2s}
+#q:focus,#panel .in:focus,#panel textarea:focus{outline:none;border-color:rgba(143,123,255,.6)}
+#note .tag{background:rgba(var(--c,255,255,255),.14);color:rgb(var(--c,200,200,200));border:1px solid rgba(var(--c,255,255,255),.3)}
+#note .chip{display:inline-block;font-size:11px;margin-left:5px;padding:1px 8px;border-radius:999px;background:rgba(143,123,255,.14);color:#c9bfff}
+#note p .chip,#note li .chip{margin-left:0}
+#note mark{background:rgba(255,214,92,.28);color:inherit;border-radius:3px;padding:0 2px}
+#note ol{padding-left:20px}
+#note ul.tasks{list-style:none;padding-left:2px}
+#note ul.tasks li{position:relative;padding-left:24px;margin:3px 0}
+#note ul.tasks li::before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;border:1.5px solid #6d6a80;border-radius:4px}
+#note ul.tasks li.done{color:#8a879c;text-decoration:line-through}
+#note ul.tasks li.done::before{background:#8f7bff;border-color:#8f7bff}
+#note blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid #6d6a80;background:rgba(255,255,255,.03);border-radius:0 10px 10px 0}
+#note blockquote p{margin:4px 0}
+#note .callout{border-left-color:#8f7bff;background:rgba(143,123,255,.08)}
+#note .callout.tip,#note .callout.success{border-left-color:#5ef2c2;background:rgba(94,242,194,.07)}
+#note .callout.warning,#note .callout.caution{border-left-color:#ffc65c;background:rgba(255,198,92,.07)}
+#note .callout.danger,#note .callout.bug{border-left-color:#ff6b9a;background:rgba(255,107,154,.07)}
+#note .ctitle{font-weight:600}
+#note table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+#note td{border:1px solid rgba(255,255,255,.1);padding:4px 7px;vertical-align:top}
+#note tr:first-child td{font-weight:600;background:rgba(255,255,255,.04)}
+#note pre{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;overflow:auto;font-size:12px}
+#note pre code{background:none;padding:0}
+#note hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:14px 0}
+#note{scrollbar-color:rgba(255,255,255,.18) transparent;scrollbar-width:thin}

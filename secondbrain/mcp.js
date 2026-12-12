@@ -10,7 +10,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } },
   { name: 'read_note', description: 'Read one note in full, by its exact title.',
     inputSchema: { type: 'object', properties: { title: { type: 'string' } }, required: ['title'] } },
-  { name: 'write_note', description: 'Create or replace a note (Markdown). Link other notes with [[Title]]. Categories are folders such as Projects, Plans, Decisions, Reviews, Reference notes.',
+  { name: 'write_note', description: 'Create or replace a note (Markdown). Link other notes with [[Title]]. Categories are the top folders of the vault (PARA): 00 Home, 01 Inbox (default), 02 Projects, 03 Areas, 04 Resources, 05 Notes, 06 Journal, 07 Archive. An existing note keeps its folder unless a category is given.',
     inputSchema: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string' }, category: { type: 'string' } }, required: ['title', 'body'] } },
 ];
 

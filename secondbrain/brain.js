@@ -1,16 +1,21 @@
 'use strict';
-// The notes: Markdown files in <Documents>/Second Brain/<Category>/<Title>.md.
-// Links between notes are written [[Other title]]. Shared by the window and the agent connection.
+// The notes: Markdown files in <Documents>/Second Brain/<Category>/[subfolders/]<Title>.md.
+// The folder is also an Obsidian vault: the top folder is the category, deeper folders just group
+// notes, folders starting with "." or "_" (settings, templates) are skipped, and the YAML
+// properties block at the top is read for tags. Links between notes are written [[Other title]].
+// Shared by the window and the agent connection.
 const fs = require('fs');
 const path = require('path');
 
 const STARTER = {
-  'Projects/Welcome.md': '# Welcome\n\nThis is your Second Brain: every note is a star, every [[How links work|link]] a line.\n\n- Notes are plain Markdown files in this folder, one folder per category.\n- Claude and Codex can read and write them (see [[Connect your agents]]).\n',
-  'Reference notes/How links work.md': '# How links work\n\nWrite [[Welcome]] in any note to connect it to the note called "Welcome". Links show as lines on the map.\n',
-  'Reference notes/Connect your agents.md': '# Connect your agents\n\nClaude Code and Codex connect with `SecondBrain.exe --mcp`. They get four tools: list_notes, search_notes, read_note, write_note.\n\nSee [[Welcome]].\n',
-  'Plans/Ideas.md': '# Ideas\n\nWrite plans here. Link them to [[Welcome]].\n',
-  'Decisions/Decisions log.md': '# Decisions log\n\nOne line per decision, newest first.\n',
+  '00 Home/Welcome.md': '# Welcome\n\nThis is your Second Brain: every note is a star, every [[How links work|link]] a line.\n\n- Notes are plain Markdown files in this folder, one folder per category. It also opens as an Obsidian vault.\n- Claude and Codex can read and write them (see [[Connect your agents]]).\n',
+  '04 Resources/How links work.md': '# How links work\n\nWrite [[Welcome]] in any note to connect it to the note called "Welcome". Links show as lines on the map.\n',
+  '04 Resources/Connect your agents.md': '# Connect your agents\n\nClaude Code and Codex connect over MCP: run SecondBrain.exe with ELECTRON_RUN_AS_NODE=1 and resources\\app.asar.unpacked\\mcp-cli.js. They get four tools: list_notes, search_notes, read_note, write_note.\n\nSee [[Welcome]].\n',
+  '01 Inbox/Ideas.md': '# Ideas\n\nWrite plans here. Link them to [[Welcome]].\n',
+  '00 Home/Decisions log.md': '# Decisions log\n\nOne line per decision, newest first.\n',
 };
+
+const DEFAULT_CATEGORY = '01 Inbox'; // new notes from agents land in the inbox, to be sorted later
 
 function root(documents) { return path.join(documents, 'Second Brain'); }
 
@@ -36,19 +41,41 @@ function links(body) {
   return [...out];
 }
 
-// All notes: title, category, text, links, last change.
+// "---\ntags: [a, b]\n---\n# Title" -> { tags: ['a', 'b'], type, status }; only the simple YAML Obsidian writes
+const tag = (t) => t.trim().replace(/^["']|["']$/g, '').replace(/^#/, '');
+function props(body) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(body);
+  const out = { tags: [] };
+  if (!m) return out;
+  let key = null;
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line), item = /^\s+-\s+(.*)$/.exec(line);
+    if (kv) {
+      key = kv[1].toLowerCase(); const v = kv[2].trim();
+      if (key === 'tags') out.tags = v.replace(/^\[|\]$/g, '').split(',').map(tag).filter(Boolean);
+      else if (v) out[key] = v.replace(/^["']|["']$/g, '');
+    } else if (item && key === 'tags') out.tags.push(tag(item[1]));
+  }
+  return out;
+}
+
+const MAX_DEPTH = 4;
+// All notes: title, category, text, links, tags, last change, file (relative to the folder).
 function load(dir) {
   ensure(dir);
   const notes = [];
-  for (const cat of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!cat.isDirectory() || cat.name.startsWith('.')) continue;
-    for (const f of fs.readdirSync(path.join(dir, cat.name))) {
-      if (!f.toLowerCase().endsWith('.md')) continue;
-      const file = path.join(dir, cat.name, f);
-      const body = fs.readFileSync(file, 'utf8');
-      notes.push({ title: f.slice(0, -3), category: cat.name, body, links: links(body), mtime: fs.statSync(file).mtimeMs });
+  const walk = (rel, cat, depth) => {
+    for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+      if (/^[._]/.test(e.name)) continue;
+      const r = path.join(rel, e.name);
+      if (e.isDirectory()) { if (depth < MAX_DEPTH) walk(r, cat || e.name, depth + 1); continue; }
+      if (!cat || !e.name.toLowerCase().endsWith('.md')) continue; // loose files at the top stay out of the map
+      const file = path.join(dir, r);
+      const body = fs.readFileSync(file, 'utf8'), p = props(body);
+      notes.push({ title: e.name.slice(0, -3), category: cat, body, links: links(body), tags: p.tags, type: p.type || '', mtime: fs.statSync(file).mtimeMs, file: r });
     }
-  }
+  };
+  walk('', null, 0);
   return notes;
 }
 
@@ -73,13 +100,14 @@ function write(dir, { title, body, category }) {
   ensure(dir);
   const name = safeName(title);
   const old = find(dir, name);
-  const cat = category ? safeName(category) : old ? old.category : 'Reference notes';
-  const file = path.join(dir, cat, name + '.md');
+  const cat = category ? safeName(category) : old ? old.category : DEFAULT_CATEGORY;
+  // an existing note stays where it is (also in a subfolder) unless it moves to another category
+  const file = old && old.category === cat ? path.join(dir, old.file) : path.join(dir, cat, name + '.md');
   if (path.relative(dir, file).startsWith('..')) throw new Error('Outside the Second Brain folder');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, String(body == null ? '' : body));
-  if (old && old.category !== cat) fs.rmSync(path.join(dir, old.category, old.title + '.md'), { force: true });
+  if (old && old.category !== cat) fs.rmSync(path.join(dir, old.file), { force: true });
   return { title: name, category: cat, file };
 }
 
-module.exports = { root, load, find, search, write, links, safeName };
+module.exports = { root, load, find, search, write, links, safeName, props };
