@@ -54,3 +54,9 @@ dialog.ask{border:1px solid var(--line);border-radius:14px;background:var(--bg);
 dialog.ask::backdrop{background:rgba(0,0,0,.5)}
 dialog.ask label{color:var(--fg);font-weight:600;font-size:16px;margin-bottom:10px}
 dialog.ask .btns{margin-top:12px;justify-content:flex-end}
+/* cards and fields in the CRB space look (colours come from ../crb.css) */
+.card{background:var(--surf,var(--card));border-radius:18px;box-shadow:var(--shadow,none);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+input,select,textarea{background:var(--surf,var(--bg));transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--a2,#7c5cff) 60%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--a2,#7c5cff) 18%,transparent)}
+.big{background:var(--grad,none);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tabs button[aria-selected=true]{background:var(--grad,var(--btn));color:#fff;border-color:transparent}

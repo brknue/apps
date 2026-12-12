@@ -43,7 +43,7 @@ require('../renderer/data.js');
 const D = global.window.CRB_DATA;
 const tools = require('../src/tools');
 const TOOLS = tools._test.TOOLS;
-ok(D.tools.length === 20 && Object.keys(TOOLS).length === 20, '20 tools');
+ok(D.tools.length === 30 && Object.keys(TOOLS).length === 30, '30 tools');
 for (const t of D.tools) {
   ok(TOOLS[t.id], 'tool exists: ' + t.id);
   const choices = (t.choices || [['run']]).map((c) => c[0]).sort();

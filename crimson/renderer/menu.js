@@ -75,8 +75,8 @@
       catch (e) { out.textContent = ''; showError(e); }
       buttons.forEach((b) => { b.disabled = false; });
     }
-    for (const [choice, label] of t.choices || [['run', 'Run again']]) {
-      const b = btn(label, 'act', () => run(choice));
+    for (const [choice, label, ask] of t.choices || [['run', 'Run again']]) {
+      const b = btn(label, 'act', () => { if (!ask || window.confirm(ask)) run(choice); });
       buttons.push(b); bar.append(b);
     }
     p.append(bar, out);

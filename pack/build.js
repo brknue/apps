@@ -21,6 +21,7 @@ function page() {
   const icon = read(id + '/icon.svg');
   let html = read(id + '/index.html');
   html = swap(html, '<link rel="stylesheet" href="../tool.css?v=2">', '<style>\n' + noClose('tool.css', read('tool.css')) + '</style>');
+  html = swap(html, '<link rel="stylesheet" href="../crb.css?v=1">', '<style>\n' + noClose('crb.css', read('crb.css')) + '</style>');
   html = swap(html, '<script src="../tool.js?v=2"></script>', '<script>\n' + noClose('tool.js', read('tool.js')) + '</script>');
   html = swap(html, '<link rel="icon" href="icon.svg" type="image/svg+xml">', '<link rel="icon" href="data:image/svg+xml;base64,' + Buffer.from(icon).toString('base64') + '">');
   html = html.replace(/\s*<p class="getapp"[\s\S]*?<\/p>/, '');      // no "download the app" inside the app

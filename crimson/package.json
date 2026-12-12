@@ -1,7 +1,7 @@
 {
   "name": "crimson",
   "productName": "Crimson",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "An ASCII eye that follows your mouse; click the iris to open a menu of processes, apps, research and homepages.",
   "main": "main.js",
   "private": true,

@@ -1,0 +1,91 @@
+/* CRB shared look. Linked after each hub page's own styles (Projects, Apps, Websites, Learning,
+   Research, Games, web apps) so they all share one deep-space theme: soft nebula light,
+   glass header, gradient accents, lifted cards. Only colours and surfaces change; layouts stay. */
+:root{
+  --bg:#f6f5fb;--fg:#15131d;--mut:#5f5c70;--muted:#5f5c70;--line:rgba(30,24,60,.11);--hover:rgba(124,92,255,.08);
+  --btn:#15131d;--btnfg:#fff;--surf:rgba(255,255,255,.7);
+  --a1:#e0245e;--a2:#7c5cff;--a3:#1aa6f0;--grad:linear-gradient(115deg,var(--a1),var(--a2) 55%,var(--a3));
+  --shadow:0 1px 2px rgba(30,24,60,.05),0 10px 28px -16px rgba(30,24,60,.28);
+  --glow:0 14px 34px -16px rgba(124,92,255,.55);
+}
+[data-theme=dark]{
+  --bg:#05060b;--fg:#eceaf6;--mut:#a09db4;--muted:#a09db4;--line:rgba(255,255,255,.09);--hover:rgba(255,255,255,.06);
+  --btn:#eceaf6;--btnfg:#05060b;--surf:rgba(17,17,30,.62);
+  --a1:#ff4d7e;--a2:#8f7bff;--a3:#4cc3ff;
+  --shadow:0 1px 0 rgba(255,255,255,.05) inset,0 14px 34px -18px rgba(0,0,0,.9);
+  --glow:0 14px 40px -16px rgba(143,123,255,.6);
+}
+html{background:var(--bg);scroll-behavior:smooth;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
+body{background:transparent!important;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+::selection{background:color-mix(in srgb,var(--a2) 35%,transparent)}
+
+/* nebula light + (in dark mode) a faint star field, fixed behind everything */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(55vmax 38vmax at 8% -6%,color-mix(in srgb,var(--a1) 22%,transparent),transparent 62%),
+  radial-gradient(48vmax 36vmax at 96% 2%,color-mix(in srgb,var(--a2) 24%,transparent),transparent 62%),
+  radial-gradient(60vmax 44vmax at 50% 112%,color-mix(in srgb,var(--a3) 15%,transparent),transparent 62%)}
+[data-theme=dark] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background:
+  radial-gradient(1px 1px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 68% 14%,#cfd6ff,transparent),
+  radial-gradient(1.4px 1.4px at 37% 71%,#fff,transparent),radial-gradient(1px 1px at 86% 63%,#ffe4ee,transparent),
+  radial-gradient(1px 1px at 23% 88%,#dfe9ff,transparent),radial-gradient(1.2px 1.2px at 54% 41%,#fff,transparent);
+  background-size:420px 420px,530px 530px,610px 610px,470px 470px,380px 380px,700px 700px}
+
+/* logo + headings */
+.logo{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent!important;letter-spacing:.1em!important}
+main h1:not(.vh),.wrap>h1:not(.vh),.wrap main>h1{letter-spacing:-.03em;font-weight:800;background:linear-gradient(180deg,var(--fg) 30%,color-mix(in srgb,var(--fg) 55%,var(--a2)));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* header: a floating glass bar on wide screens, plain on phones (so the 7 buttons can wrap) */
+.wrap>header,header.site,main>header{animation:crbDrop .5s cubic-bezier(.2,.8,.2,1) both}
+@media (min-width:900px){
+  .wrap>header,header.site,main>header{position:sticky;top:10px;z-index:40;margin:10px 0 18px;padding:10px 12px 10px 18px;
+    border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 72%,transparent);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:var(--shadow)}
+}
+.navbtn{border-color:transparent!important;border-radius:999px!important;background:transparent;color:var(--mut)!important;transition:background .2s,color .2s}
+@media (hover:hover){.navbtn:hover{background:var(--hover)!important;color:var(--fg)!important}}
+.navbtn[aria-current=page]{background:var(--fg)!important;color:var(--bg)!important}
+.navbtn[href$="/crimson/renderer/"]::before{content:"";width:7px;height:7px;border-radius:50%;margin-right:7px;background:#e0245e;box-shadow:0 0 10px #e0245e}
+select,.iconbtn{border-radius:999px!important;background:var(--surf)!important;border-color:var(--line)!important;transition:background .2s,border-color .2s}
+@media (hover:hover){.iconbtn:hover:not(:disabled),select:hover{border-color:color-mix(in srgb,var(--a2) 45%,var(--line))!important}}
+
+/* search fields */
+.search{border-radius:16px!important;background:var(--surf) no-repeat 16px 50%/18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a87a0' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;
+  padding-left:44px!important;height:52px!important;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+.search:focus{outline:none;border-color:color-mix(in srgb,var(--a2) 60%,transparent)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--a2) 18%,transparent),var(--shadow)}
+.views,.chips,.seg{border-radius:999px!important;background:var(--surf);padding:3px;gap:2px;border-color:var(--line)!important}
+.views button,.chips button,.seg button{border-radius:999px!important}
+.views button[aria-pressed=true]{background:var(--fg)!important;color:var(--bg)!important}
+
+/* cards and rows */
+.grid .item,.app,.grid .gitem{background:var(--surf);border-color:var(--line)!important;border-radius:18px!important;box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
+.grid .item button{border-radius:18px!important}
+@media (hover:hover){
+  .grid .item:hover,.app:hover,.grid .gitem:hover{transform:translateY(-3px);box-shadow:var(--glow),var(--shadow);border-color:color-mix(in srgb,var(--a2) 40%,var(--line))!important}
+  .item button:hover,li a:hover{background:var(--hover)!important}
+}
+#items:not(.grid #items) .item button,li a{transition:background .2s,padding .2s}
+.app .ico{box-shadow:0 8px 20px -10px rgba(0,0,0,.5)}
+
+/* buttons */
+.primary,.btn.primary,.app .row a.primary{background:var(--grad)!important;color:#fff!important;border-color:transparent!important;box-shadow:var(--glow)}
+@media (hover:hover){.primary:hover,.btn.primary:hover{filter:brightness(1.08);opacity:1!important}}
+.btn,.actions a,.actions button,.app .row a,.app .dl>button{border-radius:12px!important}
+
+/* dialogs and menus */
+dialog,.dlmenu{border-radius:20px!important;border-color:var(--line)!important;background:color-mix(in srgb,var(--bg) 88%,transparent)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 30px 80px -30px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(5,6,11,.5)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+dialog[open]{animation:crbPop .28s cubic-bezier(.2,.8,.2,1)}
+
+footer{border-top:1px solid var(--line);margin-top:28px}
+:focus-visible{outline:2px solid var(--a2)!important;outline-offset:3px}
+
+@keyframes crbDrop{from{opacity:0;transform:translateY(-8px)}}
+@keyframes crbPop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media (prefers-reduced-transparency:reduce){.wrap>header,header.site,main>header,dialog,.dlmenu,.grid .item,.app,.grid .gitem{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--bg)!important}}
+/* more room on big screens so the header stays on one row */
+@media (min-width:1100px){.wrap{max-width:1080px!important}}
+@media (min-width:1100px){body>main{max-width:1080px!important}}
+@media (max-width:600px){.navbtn{height:34px!important;padding:0 10px!important;font-size:14px}.right,.links{gap:2px!important}.wrap>header,header.site{padding-top:12px}}
