@@ -7,13 +7,13 @@
 <meta name="description" content="Apps by CRB — download them and run them on your own computer.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" id="themeColor">
+<meta name="theme-color" content="#030303" id="themeColor">
 <title>Apps — CRB</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>
 /* Set theme before first paint (shared key with the other CRB sites). */
 (function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
-  if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  if (t !== 'dark' && t !== 'light') t = 'dark';
   document.documentElement.setAttribute('data-theme', t); })();
 </script>
 <style>
@@ -59,7 +59,7 @@ footer{color:var(--mut);font-size:13px;padding:30px 0 8px;display:flex;flex-wrap
 @media (max-width:480px){.right{gap:6px}select{max-width:34vw}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="/apps/crb.css?v=1">
+<link rel="stylesheet" href="/apps/crb.css?v=2">
 </head>
 <body>
 <div class="wrap">
