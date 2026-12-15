@@ -82,6 +82,18 @@ window.CRB_APPS_I18N = {
 
 /* The apps shown on the hub. Add a new one here (and a description key above). */
 window.CRB_APPS = [
+  { id: 'ollm', name: 'OLLM', url: '/OLLM/', repo: 'https://github.com/brknue/OLLM', plat: 'Android · Windows · macOS · Linux', standalone: true,
+    desc: {
+      en: 'Chat offline with AI on your phone or computer. Get a model suggestion based on your device.',
+      de: 'Nutze KI offline auf dem Handy oder Computer. OLLM schlägt ein Modell für dein Gerät vor.',
+      tr: 'Telefonunda veya bilgisayarında yapay zekâyla çevrimdışı sohbet et. OLLM cihazına uygun bir model önerir.',
+      es: 'Chatea con IA sin conexión en tu teléfono u ordenador. OLLM recomienda un modelo para tu dispositivo.',
+      fr: 'Discutez avec une IA hors ligne sur téléphone ou ordinateur. OLLM recommande un modèle adapté à votre appareil.'
+    },
+    downloads: [{ k: 'dlAndroid', url: 'https://github.com/brknue/OLLM/releases/download/android-v1.0.0/OLLM-Android-1.0.0.apk' },
+      { k: 'dlWinSetup', url: 'https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-Setup-1.0.0.exe' },
+      { k: 'macOS (Apple Silicon)', url: 'https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-arm64.dmg' },
+      { k: 'Linux (AppImage)', url: 'https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-x86_64.AppImage' }] },
   { id: 'atlas', name: 'Atlas', tag: 'atlasD', url: '/apps/atlas/', repo: 'https://github.com/brknue/apps/tree/main/atlas', plat: 'Windows · Web · OSINT',
     downloads: [{ k: 'dlWinPortable', url: '/apps/atlas/Atlas.exe?v=3' }] },
   { id: 'crimson', name: 'Crimson', tag: 'crimsonD', url: '/apps/crimson/', repo: 'https://github.com/brknue/apps/tree/main/crimson', plat: 'Windows',
