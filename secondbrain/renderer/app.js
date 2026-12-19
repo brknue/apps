@@ -271,6 +271,24 @@
     };
   }
   $('newBtn').onclick = () => edit({ title: '', category: selected ? selected.category : '01 Inbox', body: '' });
+  // Timeline: every note by last change, newest first, grouped by month
+  function timeline() {
+    let month = '', html = '<h2>Timeline</h2>';
+    for (const n of notes.slice().sort((a, b) => b.mtime - a.mtime)) {
+      const d = new Date(n.mtime), m = d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      if (m !== month) { html += (month ? '</ul>' : '') + `<h3>${esc(m)}</h3><ul class="tl">`; month = m; }
+      html += `<li><span class="dim">${d.getDate()}.</span> <button type="button" class="lnk" data-page="${esc(n.title)}">${esc(n.title)}</button> <span class="dim">${esc(label(n.category))}</span></li>`;
+    }
+    art().innerHTML = html + (month ? '</ul>' : '<p class="dim">No notes yet.</p>');
+    showPanel(true);
+  }
+  $('timeBtn').onclick = timeline;
+  // Random star: fly to a note you may have forgotten (older notes are a bit more likely)
+  $('random').onclick = () => {
+    if (!notes.length) return;
+    const now = Date.now(), w = notes.map((n) => 1 + Math.min(4, (now - n.mtime) / 2592e6)), r = Math.random() * w.reduce((a, b) => a + b, 0);
+    let acc = 0; openNote(notes.find((n, i) => (acc += w[i]) >= r) || notes[0]);
+  };
 
   // ---- data ----
   async function reload() {

@@ -200,6 +200,15 @@ $('restore').addEventListener('click', function () {
 function load() { $('cur').value = db.cur; $('lim').value = db.limit ? nf.format(db.limit / 100) : ''; render(); }
 $('date').value = today();
 setKind('out'); load();
+// Prefill from another app (Split): #add=12.50&c=Food&n=note. Nothing is saved until you press Add.
+(function () {
+  var q = new URLSearchParams(location.hash.slice(1)); if (!q.has('add')) return;
+  setKind('out'); $('amt').value = q.get('add');
+  if (q.get('c') && CATS.out.indexOf(q.get('c')) >= 0) $('cat').value = q.get('c');
+  if (q.get('n')) $('note').value = q.get('n').slice(0, 80);
+  history.replaceState(null, '', location.pathname); $('amt').focus();
+  $('msg').textContent = 'Filled in from Split. Check it and press Add.';
+})();
 </script>
 </body>
 </html>

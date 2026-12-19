@@ -181,7 +181,41 @@ async function openWindowsReset(shell) {
   return true;
 }
 
+// Weekly clean: a Task Scheduler task for this user (no admin) that runs the same optimizer
+// steps every Sunday at 12:00 (temp files, thumbnail cache, DNS cache; never the recycle bin).
+const WEEKLY_TASK = 'Crimson weekly clean';
+const WEEKLY = {
+  on: `$a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $env:CRB_WEEKLY + '"')
+$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 12:00
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName '${WEEKLY_TASK}' -Action $a -Trigger $t -Settings $s -Description 'Crimson: deletes old temp files and the thumbnail cache, flushes DNS. Your files are not touched.' -Force -ErrorAction Stop | Out-Null
+'Weekly clean is on: every Sunday at 12:00 (or at the next start if the PC was off).'
+'It deletes temp files older than a day and the thumbnail cache, and flushes the DNS cache.'`,
+  off: `if (Get-ScheduledTask -TaskName '${WEEKLY_TASK}' -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName '${WEEKLY_TASK}' -Confirm:$false; 'Weekly clean is off.' } else { 'Weekly clean was not on.' }`,
+  show: `$t = Get-ScheduledTask -TaskName '${WEEKLY_TASK}' -ErrorAction SilentlyContinue
+if (-not $t) { 'Weekly clean is off.' } else { $i = $t | Get-ScheduledTaskInfo; 'Weekly clean is on (' + $t.State + ').'; 'Next run: ' + $i.NextRunTime; if ($i.LastRunTime -and $i.LastRunTime.Year -gt 2000) { 'Last run: ' + $i.LastRunTime } }`,
+};
+function weeklyClean(choice, userData) {
+  if (!Object.prototype.hasOwnProperty.call(WEEKLY, choice)) throw new Error('Unknown choice');
+  windowsOnly();
+  let env = process.env;
+  if (choice === 'on') {
+    // the task runs a small wrapper next to the copied optimizer in the app's data folder
+    const file = path.join(path.dirname(scriptPath(userData)), 'Weekly-Clean.ps1');
+    fs.writeFileSync(file, "foreach ($t in 'temp', 'thumbs', 'dns') { & (Join-Path $PSScriptRoot 'CRB-Optimizer.ps1') -Task $t }\r\n");
+    env = { ...process.env, CRB_WEEKLY: file };
+  }
+  return new Promise((resolve, reject) => {
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WEEKLY[choice]], { windowsHide: true, timeout: 60000, env },
+      (err, stdout, stderr) => {
+        const lines = String(stdout || '').split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean);
+        if (err && !lines.length) return reject(new Error(String(stderr || err.message).trim().split(/\r?\n/)[0] || 'Failed'));
+        resolve(lines);
+      });
+  });
+}
+
 module.exports = {
-  runOptimizer, report, listProcesses, endProcess, listUsbDrives, copyOptimizerToUsb, launchApp, openWindowsReset,
-  _test: { validTasks, isProtected, OPT_TASKS },
+  runOptimizer, report, listProcesses, endProcess, listUsbDrives, copyOptimizerToUsb, launchApp, openWindowsReset, weeklyClean,
+  _test: { validTasks, isProtected, OPT_TASKS, WEEKLY },
 };

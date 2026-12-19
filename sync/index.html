@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Backup & sync — move your CRB data (apps, games, learning progress) between phone and PC with one file.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#030303">
+<title>Backup &amp; sync — CRB</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('plain.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../tool.css?v=2">
+<link rel="stylesheet" href="/apps/crb.css?v=5">
+<script defer src="/apps/directory.js?v=1"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/" aria-label="CRB — Apps">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/apps/">Apps</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1>Backup &amp; sync</h1>
+    <p class="intro">Every CRB site keeps its data only in this browser. Export it to one file, then import that file on your phone or PC to carry on there.</p>
+    <div class="card">
+      <p id="summary" class="mut"></p>
+      <div class="btns" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="exp" type="button">Export to a file</button>
+        <button class="btn" id="imp" type="button">Import a file…</button>
+      </div>
+      <p class="mut" id="msg" aria-live="polite" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;font-size:18px">What is in the file</h2>
+      <ul id="keys" class="mut" style="margin:0;padding-left:20px"></ul>
+      <p class="mut">Import adds and overwrites the entries in the file; anything else in this browser stays. Keep the file private: it holds your notes, budget and progress.</p>
+    </div>
+  </main>
+  <footer><span>Backup &amp; sync</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script src="../tool.js?v=2"></script>
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+// what each storage prefix belongs to, for the summary
+var OWNERS = [['crb.budget', 'Budget'], ['crb.recent', 'Recently used'], ['crbg.', 'Games'], ['learning.', 'Learning'], ['plain.', 'Settings (theme, language)'], ['crb.', 'Apps']];
+function owner(k) { for (var i = 0; i < OWNERS.length; i++) if (k.indexOf(OWNERS[i][0]) === 0) return OWNERS[i][1]; return 'Other'; }
+function data() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }
+function show() {
+  var d = data(), keys = Object.keys(d), by = {};
+  keys.forEach(function (k) { var w = owner(k); by[w] = (by[w] || 0) + d[k].length; });
+  $('summary').textContent = keys.length + ' entries, ' + Math.round(JSON.stringify(d).length / 1024) + ' KB in this browser.';
+  $('keys').innerHTML = Object.keys(by).sort().map(function (w) { return '<li>' + w + ' (' + Math.max(1, Math.round(by[w] / 1024)) + ' KB)</li>'; }).join('') || '<li>Nothing saved yet.</li>';
+}
+$('exp').onclick = function () {
+  var file = { app: 'crb-backup', v: 1, at: new Date().toISOString(), data: data() };
+  CRB.save('crb-backup-' + file.at.slice(0, 10) + '.json', JSON.stringify(file), 'application/json');
+  $('msg').textContent = 'Exported ' + Object.keys(file.data).length + ' entries.';
+};
+$('imp').onclick = function () {
+  CRB.open('.json,application/json', function (text, name) {
+    var f; try { f = JSON.parse(text); } catch (e) { f = null; }
+    if (!f || f.app !== 'crb-backup' || typeof f.data !== 'object') { $('msg').textContent = name + ' is not a CRB backup file.'; return; }
+    var keys = Object.keys(f.data).filter(function (k) { return typeof f.data[k] === 'string'; });
+    if (!confirm('Import ' + keys.length + ' entries from ' + (f.at || '').slice(0, 10) + '? Entries with the same name in this browser are replaced.')) return;
+    var n = 0; keys.forEach(function (k) { try { localStorage.setItem(k, f.data[k]); n++; } catch (e) {} });
+    $('msg').textContent = 'Imported ' + n + ' of ' + keys.length + ' entries.' + (n < keys.length ? ' Storage is full.' : '');
+    show();
+  });
+};
+show();
+</script>
+</body>
+</html>
