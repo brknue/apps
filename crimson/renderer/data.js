@@ -120,6 +120,7 @@ window.CRB_DATA = {
     { group: 'Tweak', id: 'visual', label: 'Visual effects', note: 'fewer animations = snappier', choices: [['fast', 'Best performance'], ['pretty', 'Windows default']] },
     { group: 'Tweak', id: 'files', label: 'File extensions', note: 'show .exe, .pdf and hidden files', choices: [['show', 'Show'], ['hide', 'Hide (default)']] },
     { group: 'Tweak', id: 'gamemode', label: 'Game Mode', note: 'priority for games', choices: [['on', 'On'], ['off', 'Off']] },
+    { group: 'Tweak', id: 'weekly', label: 'Weekly clean', note: 'temp files, thumbnails, DNS every Sunday', choices: [['on', 'Turn on'], ['off', 'Turn off'], ['show', 'Show']] },
     { group: 'Tweak', id: 'timer', label: 'Shutdown timer', note: 'turn the PC off later', choices: [['m30', '30 min'], ['m60', '1 hour'], ['m120', '2 hours'], ['cancel', 'Cancel timer']] },
     { group: 'Clean', id: 'browsercache', label: 'Browser cache', note: 'Chrome, Edge, Brave, Opera, Firefox; logins stay', choices: [['show', 'Show sizes'], ['clear', 'Clear closed browsers']] },
     { group: 'Clean', id: 'recycle', label: 'Recycle Bin', note: 'see what is in it, then empty it', choices: [['show', 'Show contents'], ['empty', 'Empty for good', 'Empty the Recycle Bin? These files cannot be brought back.']] },

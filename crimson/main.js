@@ -85,7 +85,7 @@ app.whenReady().then(() => {
   handle('usb:list', () => system.listUsbDrives());
   handle('usb:copy', (drive) => system.copyOptimizerToUsb(drive));
   handle('win:reset', () => system.openWindowsReset(shell));
-  handle('tool:run', (id, choice) => tools.runTool(String(id), String(choice)));
+  handle('tool:run', (id, choice) => (String(id) === 'weekly' ? system.weeklyClean(String(choice), app.getPath('userData')) : tools.runTool(String(id), String(choice))));
   handle('update:check', () => update.check(net.fetch, app.getVersion()));
   handle('update:install', () => update.install(net.fetch, app));
   // Download OLLM: newest stable release, verified against its SHA256SUMS, then started on request

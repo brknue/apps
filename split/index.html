@@ -64,6 +64,10 @@ dd{margin:0;text-align:right}
         <dt>Collected</dt><dd id="oColl"></dd>
       </dl>
       <p class="mut" id="note" style="margin:10px 0 0"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" id="share" type="button">Share this split</button>
+        <a class="btn" id="toBudget" href="../budget/">Add my share to Budget</a>
+      </div>
     </div>
   </main>
   <footer><span>Split</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
@@ -116,6 +120,29 @@ $('minus').addEventListener('click', function () { $('ppl').value = Math.max(1, 
 $('plus').addEventListener('click', function () { $('ppl').value = Math.min(99, (parseInt($('ppl').value, 10) || 1) + 1); calc(); });
 ['bill', 'ppl'].forEach(function (id) { $(id).addEventListener('input', calc); });
 $('round').addEventListener('change', calc);
+// A shared split travels in the link: #b=bill&t=tip&p=people&r=1
+(function () {
+  var q = new URLSearchParams(location.hash.slice(1));
+  if (q.has('b')) $('bill').value = q.get('b');
+  if (q.has('p')) $('ppl').value = Math.min(99, Math.max(1, parseInt(q.get('p'), 10) || 2));
+  if (q.has('t')) { $('custom').value = q.get('t'); $('custom').dispatchEvent(new Event('input')); }
+  if (q.get('r') === '1') $('round').checked = true;
+})();
+function state() {
+  var people = Math.min(99, Math.max(1, parseInt($('ppl').value, 10) || 1)), pct = $('custom').value.trim() ? num($('custom').value) : tip;
+  return { people: people, pct: pct, r: split(Math.round(num($('bill').value) * 100), pct, people, $('round').checked) };
+}
+$('share').addEventListener('click', function () {
+  var s = state(), url = location.origin + location.pathname + '#' + new URLSearchParams({ b: num($('bill').value), t: s.pct, p: s.people, r: $('round').checked ? 1 : 0 });
+  var text = 'Bill ' + money(s.r.total - s.r.tip) + ' + ' + s.pct + ' % tip, ' + s.people + ' people: ' + money(s.r.each, $('round').checked) + ' each.';
+  if (navigator.share) navigator.share({ title: 'Split', text: text, url: url }).catch(function () {});
+  else CRB.ask('Send this link', url, true);
+});
+// Budget opens with the amount filled in; the entry is only saved when you press Add there.
+$('toBudget').addEventListener('click', function () {
+  var s = state();
+  this.href = '../budget/#' + new URLSearchParams({ add: (s.r.each / 100).toFixed(2), c: 'Food', n: 'Split · ' + s.people + ' people' });
+});
 calc();
 </script>
 </body>

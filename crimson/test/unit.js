@@ -23,6 +23,8 @@ assert.deepStrictEqual(_test.validTasks(['dns', 'temp', 'rm -rf', 'format']), ['
 assert.throws(() => _test.validTasks([])); n++;
 assert.throws(() => _test.validTasks('temp')); n++;
 assert.throws(() => _test.validTasks(['wipe'])); n++;
+assert.deepStrictEqual(Object.keys(_test.WEEKLY).sort(), ['off', 'on', 'show']); n++;
+ok(!/recycle|cleanmgr/i.test(_test.WEEKLY.on), 'weekly clean never empties the recycle bin');
 
 ok(_test.isProtected('lsass', 700), 'lsass');
 ok(_test.isProtected('svchost', 900), 'svchost');
@@ -43,11 +45,13 @@ require('../renderer/data.js');
 const D = global.window.CRB_DATA;
 const tools = require('../src/tools');
 const TOOLS = tools._test.TOOLS;
-ok(D.tools.length === 30 && Object.keys(TOOLS).length === 30, '30 tools');
+// 'weekly' is handled by system.weeklyClean (it needs the app's data folder), every other tool by tools.js
+ok(D.tools.length === 31 && Object.keys(TOOLS).length === 30, '31 menu tools, 30 scripts');
 for (const t of D.tools) {
-  ok(TOOLS[t.id], 'tool exists: ' + t.id);
+  const known = t.id === 'weekly' ? _test.WEEKLY : TOOLS[t.id];
+  ok(known, 'tool exists: ' + t.id);
   const choices = (t.choices || [['run']]).map((c) => c[0]).sort();
-  assert.deepStrictEqual(choices, Object.keys(TOOLS[t.id]).sort(), 'choices of ' + t.id); n++;
+  assert.deepStrictEqual(choices, Object.keys(known).sort(), 'choices of ' + t.id); n++;
   ok(['Clean', 'Check', 'Tweak', 'Fix'].includes(t.group), 'group of ' + t.id);
 }
 assert.throws(() => tools._test.script('wifi', 'constructor')); n++;

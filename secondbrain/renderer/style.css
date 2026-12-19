@@ -63,3 +63,5 @@ header button:hover,#ctrl button:hover,.row button:hover,.pbtn:hover{border-colo
 #note pre code{background:none;padding:0}
 #note hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:14px 0}
 #note{scrollbar-color:rgba(255,255,255,.18) transparent;scrollbar-width:thin}
+
+.tl{list-style:none;padding:0;margin:0 0 8px}.tl li{padding:2px 0}

@@ -1,4 +1,6 @@
 /* CRB site finder. Load the directory only when someone opens it. */
+// Remember the last pages opened on any CRB site, for the launcher (apps/launcher/).
+try{const k='crb.recent',p=location.pathname.replace(/index\.html$/,'');const r=JSON.parse(localStorage.getItem(k)||'[]').filter(x=>x.p!==p);r.unshift({p,t:document.title.replace(/\s+[—–-]\s+CRB$/,''),d:Date.now()});localStorage.setItem(k,JSON.stringify(r.slice(0,12)))}catch{}
 (() => {
   const header = document.querySelector('.wrap > header,main > header,header.site');
   if (!header || header.querySelector('.crb-find')) return;
