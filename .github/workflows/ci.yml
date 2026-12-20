@@ -1,0 +1,27 @@
+name: CI
+
+# Runs on every pull request and push to main, so a PR shows green or red before it is merged.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check every script
+        run: git ls-files '*.js' '*.mjs' | grep -v '/node_modules/' | xargs -n1 node --check
+      - run: node test/unit.js && node test/ask.js
+        working-directory: secondbrain
+      - run: node test/unit.js
+        working-directory: crimson
+      - run: node --test test/tools.test.mjs
+        working-directory: atlas

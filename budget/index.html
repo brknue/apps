@@ -95,6 +95,7 @@
       </div>
       <div class="btns" style="margin-top:12px">
         <button class="btn" type="button" id="csv">Export CSV</button>
+        <button class="btn" type="button" id="md" title="Report of the month shown above, as a Markdown note for Obsidian">Month report (.md)</button>
         <button class="btn" type="button" id="backup">Backup</button>
         <button class="btn" type="button" id="restore">Restore</button>
       </div>
@@ -190,6 +191,21 @@ $('csv').addEventListener('click', function () {
     .map(function (x) { return [x.d, x.a > 0 ? 'income' : 'expense', x.c, (Math.abs(x.a) / 100).toFixed(2), x.n]; }));
   CRB.save('budget-' + today() + '.csv', rows.map(function (r) { return r.map(q).join(','); }).join('\n'), 'text/csv');
 });
+// monthly report as an Obsidian note: drop the file into the vault inbox
+function report(m) {
+  var list = db.e.filter(function (x) { return x.d.slice(0, 7) === m; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), t = totals(list);
+  var cell = function (v) { return String(v || '').replace(/\|/g, '\\|').replace(/\n/g, ' '); };
+  var keys = Object.keys(t.cats).sort(function (a, b) { return t.cats[b] - t.cats[a]; });
+  return ['---', 'type: budget', 'month: ' + m, 'income: ' + (t.in / 100).toFixed(2), 'spent: ' + (t.out / 100).toFixed(2), 'tags:', '  - money', '---', '',
+    '# Budget ' + m, '', '- Income: ' + money(t.in), '- Spent: ' + money(t.out), '- Left: ' + money(t.in - t.out)]
+    .concat(db.limit ? ['- Limit: ' + money(db.limit) + (t.out > db.limit ? ' (over by ' + money(t.out - db.limit) + ')' : '')] : [])
+    .concat(['', '## Spending by category', '', '| Category | Amount | Share |', '|---|---:|---:|'])
+    .concat(keys.map(function (c) { return '| ' + cell(c) + ' | ' + money(t.cats[c]) + ' | ' + Math.round(100 * t.cats[c] / t.out) + '% |'; }))
+    .concat(['', '## Entries', '', '| Date | Category | Amount | Note |', '|---|---|---:|---|'])
+    .concat(list.map(function (x) { return '| ' + x.d + ' | ' + cell(x.c) + ' | ' + money(x.a) + ' | ' + cell(x.n) + ' |'; })).join('\n') + '\n';
+}
+console.assert(report('1999-01').indexOf('# Budget 1999-01') > 0, 'report');
+$('md').addEventListener('click', function () { var m = ym(view); CRB.save('Budget ' + m + '.md', report(m), 'text/markdown'); });
 $('backup').addEventListener('click', function () { CRB.save('budget-backup-' + today() + '.json', JSON.stringify(db), 'application/json'); });
 $('restore').addEventListener('click', function () {
   CRB.open('.json,application/json', function (text) {

@@ -31,12 +31,15 @@
         <button class="btn primary" id="exp" type="button">Export to a file</button>
         <button class="btn" id="imp" type="button">Import a file…</button>
       </div>
+      <label class="mut" style="display:block;margin-top:12px">Passphrase (optional, encrypts the file)
+        <input id="pass" type="password" autocomplete="new-password" style="display:block;width:100%;max-width:320px;margin-top:4px;padding:8px;font:inherit">
+      </label>
       <p class="mut" id="msg" aria-live="polite" style="margin:10px 0 0"></p>
     </div>
     <div class="card">
       <h2 style="margin-top:0;font-size:18px">What is in the file</h2>
       <ul id="keys" class="mut" style="margin:0;padding-left:20px"></ul>
-      <p class="mut">Import adds and overwrites the entries in the file; anything else in this browser stays. Keep the file private: it holds your notes, budget and progress.</p>
+      <p class="mut">Import adds and overwrites the entries in the file; anything else in this browser stays. Keep the file private: it holds your notes, budget and progress. With a passphrase the file is encrypted (AES-GCM, key from PBKDF2) and can only be imported with the same passphrase; a lost passphrase cannot be recovered.</p>
     </div>
   </main>
   <footer><span>Backup &amp; sync</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
@@ -55,22 +58,51 @@ function show() {
   $('summary').textContent = keys.length + ' entries, ' + Math.round(JSON.stringify(d).length / 1024) + ' KB in this browser.';
   $('keys').innerHTML = Object.keys(by).sort().map(function (w) { return '<li>' + w + ' (' + Math.max(1, Math.round(by[w] / 1024)) + ' KB)</li>'; }).join('') || '<li>Nothing saved yet.</li>';
 }
+// passphrase encryption: PBKDF2-SHA256 → AES-GCM 256, all in the browser
+var b64 = function (u) { var s = ''; u = new Uint8Array(u); for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+var unb64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+function key(pass, salt, iter) {
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  });
+}
+function seal(file, pass) {
+  var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 310000;
+  return key(pass, salt, iter).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(file.data))); })
+    .then(function (ct) { return { app: 'crb-backup', v: 2, at: file.at, enc: { alg: 'AES-GCM', kdf: 'PBKDF2-SHA256', iter: iter, salt: b64(salt), iv: b64(iv) }, ct: b64(ct) }; });
+}
+function open_(f, pass) {
+  return key(pass, unb64(f.enc.salt), f.enc.iter).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.enc.iv) }, k, unb64(f.ct)); })
+    .then(function (pt) { return JSON.parse(new TextDecoder().decode(pt)); });
+}
 $('exp').onclick = function () {
-  var file = { app: 'crb-backup', v: 1, at: new Date().toISOString(), data: data() };
-  CRB.save('crb-backup-' + file.at.slice(0, 10) + '.json', JSON.stringify(file), 'application/json');
-  $('msg').textContent = 'Exported ' + Object.keys(file.data).length + ' entries.';
+  var file = { app: 'crb-backup', v: 1, at: new Date().toISOString(), data: data() }, n = Object.keys(file.data).length, pass = $('pass').value;
+  var name = 'crb-backup-' + file.at.slice(0, 10) + (pass ? '.encrypted' : '') + '.json';
+  (pass ? seal(file, pass) : Promise.resolve(file)).then(function (out) {
+    CRB.save(name, JSON.stringify(out), 'application/json');
+    $('msg').textContent = 'Exported ' + n + ' entries' + (pass ? ', encrypted.' : '.');
+  }).catch(function () { $('msg').textContent = 'Encryption is not available in this browser.'; });
 };
 $('imp').onclick = function () {
   CRB.open('.json,application/json', function (text, name) {
     var f; try { f = JSON.parse(text); } catch (e) { f = null; }
-    if (!f || f.app !== 'crb-backup' || typeof f.data !== 'object') { $('msg').textContent = name + ' is not a CRB backup file.'; return; }
+    if (!f || f.app !== 'crb-backup' || (typeof f.data !== 'object' && !(f.ct && f.enc))) { $('msg').textContent = name + ' is not a CRB backup file.'; return; }
+    if (f.ct) {
+      var pass = $('pass').value || prompt('This backup is encrypted. Passphrase:');
+      if (!pass) return;
+      open_(f, pass).then(function (d) { f.data = d; apply(f); }, function () { $('msg').textContent = 'Wrong passphrase, or the file is damaged.'; });
+      return;
+    }
+    apply(f);
+  });
+};
+function apply(f) {
     var keys = Object.keys(f.data).filter(function (k) { return typeof f.data[k] === 'string'; });
     if (!confirm('Import ' + keys.length + ' entries from ' + (f.at || '').slice(0, 10) + '? Entries with the same name in this browser are replaced.')) return;
     var n = 0; keys.forEach(function (k) { try { localStorage.setItem(k, f.data[k]); n++; } catch (e) {} });
     $('msg').textContent = 'Imported ' + n + ' of ' + keys.length + ' entries.' + (n < keys.length ? ' Storage is full.' : '');
     show();
-  });
-};
+}
 show();
 </script>
 </body>
