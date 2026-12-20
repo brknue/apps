@@ -28,6 +28,14 @@ function build(files){
   add('Websites','Seltene Erden','/websites/seltene-erden/','Interactive 3D presentation');
   add('Websites','GamePulse','/Claude/gamepulse/','Discover PC, mobile and console games');
   add('Apps','Random Team Generator','/Claude/team-generator/','Shuffle groups with custom rules and export as PDF');
+  add('Websites','Search','/websites/search/','Search every CRB app, lesson, game, paper and site');
+  add('Websites',"What's new",'/websites/whatsnew/','Releases and latest changes of every CRB site');
+  add('Learning','Daily 5','/learning/daily/','Five mixed questions a day from the tools you use');
+  add('Learning','Worksheets','/learning/worksheet/','Print any quiz as a worksheet with an answer key');
+  add('Learning','Quiz Battle','/learning/battle/','Race a friend through the same 10 questions');
+  add('Games','Weekly league','/games/#league','Friends\' daily-challenge results on one scoreboard');
+  add('Research','Zeitleiste','/research/timeline/','Key events from all research papers on one page');
+  add('Research','Rohstoff-Karte','/research/map/','World map of the raw materials in the research papers');
   return entries;
 }
 const files=Object.fromEntries(["apps/i18n.js","Claude/plain/sections.js","Claude/plain/projects.js","learning/tools.js","games/js/catalog.js","research/papers.json"].map(p=>[p,readFileSync('../'+p,'utf8')]));
