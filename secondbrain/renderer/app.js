@@ -283,6 +283,30 @@
     showPanel(true);
   }
   $('timeBtn').onclick = timeline;
+  // Ask my notes: a local model (OLLM) answers from the matching notes; off until port + key are set
+  const errText = (e) => String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  async function askPanel() {
+    const cfg = await api.ollm();
+    art().innerHTML = '<h2>Ask my notes</h2><p class="dim">A model in OLLM on this PC answers from your notes. Nothing goes online.</p>' +
+      '<textarea id="aQ" aria-label="Question" placeholder="What did I decide about …?" style="min-height:80px"></textarea>' +
+      '<div class="row" style="margin-top:8px"><button type="button" class="pbtn" id="aGo">Ask</button></div><p class="dim" id="aMsg" aria-live="polite"></p><div id="aOut"></div>' +
+      `<details${cfg.hasKey ? '' : ' open'} style="margin-top:16px"><summary class="dim">OLLM connection</summary><p class="dim">In OLLM open Settings &gt; Local API, turn it on and copy the port and key.</p>` +
+      `<input class="in" id="aPort" inputmode="numeric" placeholder="Port, e.g. 8765" aria-label="OLLM port" value="${esc(cfg.port)}">` +
+      `<input class="in" id="aKey" type="password" placeholder="${cfg.hasKey ? 'Key saved (type to replace)' : 'Key'}" aria-label="OLLM key" style="margin-top:8px">` +
+      '<div class="row" style="margin-top:8px"><button type="button" class="pbtn" id="aSave">Save</button></div></details>';
+    showPanel(true); $('aQ').focus();
+    $('aSave').onclick = async () => { const c = await api.ollm({ port: $('aPort').value, key: $('aKey').value || undefined }); $('aMsg').textContent = c.hasKey ? 'Saved.' : 'Enter the key too.'; };
+    $('aGo').onclick = async () => {
+      const q = $('aQ').value.trim(); if (!q) return;
+      $('aMsg').textContent = 'Thinking…'; $('aOut').innerHTML = ''; $('aGo').disabled = true;
+      try {
+        const r = await api.ask(q);
+        $('aMsg').textContent = r.sources.length ? 'From ' + r.sources.length + ' notes:' : 'No matching notes found.';
+        $('aOut').innerHTML = md(r.answer) + (r.sources.length ? '<p class="dim">' + r.sources.map((t) => `<button type="button" class="lnk" data-page="${esc(t)}">${esc(t)}</button>`).join(' · ') + '</p>' : '');
+      } catch (e) { $('aMsg').textContent = errText(e); } finally { $('aGo').disabled = false; }
+    };
+  }
+  $('askBtn').onclick = askPanel;
   // Random star: fly to a note you may have forgotten (older notes are a bit more likely)
   $('random').onclick = () => {
     if (!notes.length) return;

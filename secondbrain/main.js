@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const brain = require('./brain');
+const { ask } = require('./ask');
 
 const DIR = brain.root(app.getPath('documents'));
 
@@ -24,6 +25,14 @@ const DIR = brain.root(app.getPath('documents'));
     ipcMain.handle('brain:load', () => ({ dir: DIR, notes: brain.load(DIR), lastVisit, name: state.name || os.userInfo().username }));
     ipcMain.handle('brain:write', (e, n) => brain.write(DIR, n));
     ipcMain.handle('brain:folder', () => shell.openPath(DIR));
+    // Ask my notes (opt-in): OLLM local API port + key, kept in state.json
+    ipcMain.handle('brain:ollm', (e, cfg) => {
+      const cur = readState();
+      if (cfg) fs.writeFileSync(STATE, JSON.stringify({ ...cur, ollm: { port: parseInt(cfg.port, 10) || 0, key: String(cfg.key || '').trim() } }));
+      const o = (cfg ? readState() : cur).ollm || {};
+      return { port: o.port || '', hasKey: !!o.key };
+    });
+    ipcMain.handle('brain:ask', (e, q) => ask(DIR, String(q || '').slice(0, 2000), readState().ollm || {}));
     ipcMain.handle('brain:file', (e, n) => shell.openPath(path.join(DIR, brain.safeName(n.category), brain.safeName(n.title) + '.md')));
 
     win = new BrowserWindow({

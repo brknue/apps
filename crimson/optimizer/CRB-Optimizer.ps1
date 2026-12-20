@@ -8,11 +8,13 @@
 #   recycle  empty the recycle bin (asks first in the menu)
 #   cleanmgr open Windows Disk Cleanup
 #   report   show Windows, CPU, memory, disks, biggest processes and startup apps
+#   note     save the report as a Markdown note in the Second Brain inbox (-Vault to pick the folder)
 # Nothing is uploaded, nothing is installed, no settings are changed.
 
 param(
-  [ValidateSet('menu', 'temp', 'thumbs', 'dns', 'recycle', 'cleanmgr', 'report')]
-  [string]$Task = 'menu'
+  [ValidateSet('menu', 'temp', 'thumbs', 'dns', 'recycle', 'cleanmgr', 'report', 'note')]
+  [string]$Task = 'menu',
+  [string]$Vault = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Second Brain')
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
@@ -106,6 +108,23 @@ function Invoke-Report {
   'Turn startup apps off in Task Manager > Startup apps.'
 }
 
+# Monthly PC health note for the Obsidian vault (run by a scheduled task once a month)
+function Invoke-Note {
+  if (-not (Test-Path -LiteralPath $Vault)) { "Vault not found: $Vault"; return }
+  $inbox = Join-Path $Vault '01 Inbox'
+  New-Item -ItemType Directory -Force -Path $inbox | Out-Null
+  $now = Get-Date
+  $file = Join-Path $inbox ('PC health ' + $now.ToString('yyyy-MM') + '.md')
+  $c = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'")
+  $lines = @('---', 'type: report', 'tags:', '  - pc-health', ('created: ' + $now.ToString('yyyy-MM-dd')),
+    ('c_free_gb: ' + [math]::Round($c.FreeSpace / 1GB, 1)), '---', '', ('# PC health ' + $now.ToString('yyyy-MM')), '',
+    ('Made by the CRB Optimizer on ' + $now.ToString('yyyy-MM-dd HH:mm') + '. Related: [[Crimson]]'), '', '```')
+  $lines += Invoke-Report | Where-Object { $_ -notlike 'Turn startup apps off*' }
+  $lines += '```', '', '## To do', '- [ ] Turn off startup apps you do not need (Task Manager > Startup apps)', '- [ ] Free space if a disk is under 15% free'
+  [IO.File]::WriteAllLines($file, [string[]]$lines, (New-Object Text.UTF8Encoding $false))  # no BOM, so Obsidian reads the properties
+  "Saved $file"
+}
+
 function Invoke-Task([string]$name) {
   switch ($name) {
     'temp' { Invoke-Temp }
@@ -114,6 +133,7 @@ function Invoke-Task([string]$name) {
     'recycle' { Invoke-Recycle }
     'cleanmgr' { Invoke-Cleanmgr }
     'report' { Invoke-Report }
+    'note' { Invoke-Note }
   }
 }
 

@@ -30,6 +30,8 @@ li a:hover,li a:focus{background:var(--hover);outline:none}li small{color:var(--
   <section id="recentBox"><h2>Recently used</h2><ul id="recent"></ul></section>
   <h2 id="resH">Everything</h2>
   <ul id="res"></ul>
+  <p class="off" style="margin-top:24px"><button id="inst" type="button" hidden style="font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;cursor:pointer">Install as app</button>
+  On Windows, <a href="install-shortcut.ps1" download style="text-decoration:underline">install-shortcut.ps1</a> opens it from anywhere with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>.</p>
 </main>
 <script>
 (function () {
@@ -56,6 +58,8 @@ li a:hover,li a:focus{background:var(--hover);outline:none}li small{color:var(--
   recent();
   function net() { $('off').hidden = navigator.onLine; }
   addEventListener('online', net); addEventListener('offline', net); net();
+  var ask; addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; $('inst').hidden = false; });
+  $('inst').onclick = function () { if (ask) ask.prompt(); ask = null; $('inst').hidden = true; };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
