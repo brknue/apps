@@ -89,7 +89,8 @@ async function icons(dir) {
   fs.writeFileSync(path.join(dir, 'capacitor.config.json'), JSON.stringify({
     appId: 'com.brknue.' + id, appName: name, webDir: 'www',
     ...(meta.live && { server: { url: meta.live, errorPath: 'index.html' } }),
-    android: { allowMixedContent: false, captureInput: true, webContentsDebuggingEnabled: false, ...(meta.live && { adjustMarginsForEdgeToEdge: 'auto', backgroundColor: '#030303' }) },
+    // Android 15 draws apps behind the status bar: 'auto' keeps the page clear of it
+    android: { allowMixedContent: false, captureInput: true, webContentsDebuggingEnabled: false, adjustMarginsForEdgeToEdge: 'auto', ...(meta.live && { backgroundColor: '#030303' }) },
   }, null, 2));
   console.log('built', dir);
 })().catch((e) => { console.error(e); process.exit(1); });
