@@ -82,13 +82,9 @@ footer{color:#b2b1ad;font-size:13px;padding:30px 0 8px;display:flex;gap:14px;fle
 (function () {
   var GIST = '7d60bbf4cde668a0ee49645dcc1863e1', open = document.getElementById('open'), state = document.getElementById('state'), address = '';
   function get(url) { return fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-  function awake(file) {
-    var url = file.url; if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) throw new Error('no address');
-    return get(url + '/up').then(function () { return url; });
-  }
-  function look() { /* the plain file can be 5 minutes old, the API is current but allows 60 reads an hour */
-    get('https://gist.githubusercontent.com/brknue/' + GIST + '/raw/arachne.json').then(awake)
-      .catch(function () { return get('https://api.github.com/gists/' + GIST).then(function (g) { return awake(JSON.parse(g.files['arachne.json'].content)); }); })
+  function look() { /* the changing number skips GitHub's cache, which can be 5 minutes old */
+    get('https://gist.githubusercontent.com/brknue/' + GIST + '/raw/arachne.json?t=' + Date.now())
+      .then(function (g) { if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(g.url)) throw new Error('no address'); return get(g.url + '/up').then(function () { return g.url; }); })
       .then(function (url) { address = url; open.disabled = false; state.textContent = 'The PC is awake. Opening Arachne asks for the password.'; },
         function () { address = ''; open.disabled = true; state.textContent = 'The PC is asleep or offline right now. This page checks again every minute.'; });
   }
