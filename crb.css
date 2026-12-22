@@ -140,3 +140,13 @@ dialog.crb-finder[open]{display:flex;flex-direction:column}
 .apps>[hidden],.cards>[hidden],.grid>[hidden],.crb-finder [hidden]{display:none!important}
 
 #resumeRow[hidden]{display:none!important}.bar:has(#allHint){flex-wrap:wrap}.crb-heading{overflow-wrap:anywhere}.crb-header:not(.site) .right{min-width:0}
+
+/* Touch screens: every control is at least 44px tall. */
+@media (pointer:coarse){
+  .navbtn,.crb-find,.crb-menu,.iconbtn,select,.mode,.crb-extra,.btn,.app .row a,.app .dl>button,:is(.views,.chips,.seg,.tags) button{min-height:44px!important}
+  .iconbtn{min-width:44px}
+  .logo,footer a,footer button{display:inline-flex;align-items:center;min-height:44px}
+  footer{align-items:center}
+}
+/* Phones: the open menu fills the row, three links across. */
+@media (max-width:600px){.crb-header.crb-expanded .navbtn{flex:1 0 30%;justify-content:center;background:var(--surf)}}
