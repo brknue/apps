@@ -57,6 +57,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: pack/build.js # sets the Capacitor version; the Gradle files only exist after cap add
       - run: npm ci
         working-directory: pack
       - run: node build.js ${{ matrix.app }}

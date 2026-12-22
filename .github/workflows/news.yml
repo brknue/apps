@@ -77,7 +77,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle, cache-dependency-path: pack/build.js } # sets the Capacitor version
       - run: npm ci && node build.js news
         working-directory: pack
       - name: Build the APK
