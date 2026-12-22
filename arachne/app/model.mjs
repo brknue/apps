@@ -2,11 +2,12 @@
 // Arachne 4B is the quick one and reads photos, Arachne 9B thinks further ahead. Only one fits on the card at a time.
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 
-const OLLM = path.join(process.env.APPDATA, 'OLLM');
+const OLLM = path.join(process.env.APPDATA || os.homedir(), 'OLLM');
 const key = randomBytes(24).toString('hex'); // keeps other programs and web pages off the model's port
 let llama, ready, base, big = false, users = 0, leaving;
 
