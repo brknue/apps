@@ -113,7 +113,7 @@ jobs:
 
             Everything stays on your device. **Windows** may warn once because the apps are not code-signed: *More info → Run anyway*. **Android:** open the APK and allow installing apps from your browser or file manager.
 
-            **Updating on Android:** the old version has to be uninstalled first, and that deletes what you saved in it. Before that, press *Backup* (Budget) or *Export* (Tasks, and each deck in Cards) in the old app and paste the copied text into a note. In the new app, paste it under *Restore*, *Import* or *Import file*. Cards start again in box 1, and Tasks exported from 1.1.0 or older come back without their priority.
+            **Updating on Android:** 1.1.0 and older have to be uninstalled first, and that deletes what you saved in them. This is needed only once: later versions install over 1.2.0. Before you uninstall, press *Backup* (Budget) or *Export* (Tasks, and each deck in Cards) in the old app and paste the text into a note. If the app shows the text instead of copying it, copy it from there. In the new app, paste it under *Restore*, *Import* or *Import file*. Cards start again in box 1, tasks come back without their priority, and Calc's history can't be moved.
           files: |
             art/**/*.exe
             art/**/*.apk
