@@ -24,4 +24,10 @@ back button and black system bars; `phone-test.mjs` uses the finished APK in an 
 
 Release: bump the `news` version in `apps.json` and the `news-v…` links (`i18n.js`, `news/index.html`, `news/release-notes.md`),
 then push a tag `news-vX.Y.Z`. `.github/workflows/news.yml` builds, tries and publishes the APK and the Windows, macOS and Linux installers.
-The APK is signed with a throwaway key made for each build, so Android wants the old version uninstalled before a new one goes on.
+
+## Android signing
+
+`sign-apk.sh` signs every APK, CrbPDF's too, with one permanent key, so a new version installs over the old one. The key and its password
+are the repository secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`. GitHub never shows them again, so keep a copy:
+without it, everyone has to uninstall before the next version. That is also needed once for the releases made before this key:
+Budget, Cards, Tasks and Calc 1.1.0, Live News 1.0.0 and CrbPDF 1.0.0.
