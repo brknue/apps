@@ -1,0 +1,138 @@
+name: Live News – build phone & desktop apps
+
+# Push a tag news-vX.Y.Z (matching "version" for news in pack/apps.json) to build the Android APK
+# and the Windows, macOS and Linux installers, try each one, and attach them to one release.
+on:
+  push:
+    tags: ['news-v*']
+  pull_request:
+    paths: ['.github/workflows/news.yml', 'pack/**', 'news/icon.svg']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: win, app: 'C:/LiveNews/Live News.exe' }
+          - { os: macos-latest, target: mac, app: '/Volumes/News/Live News.app/Contents/MacOS/Live News' }
+          - { os: ubuntu-latest, target: linux, app: '/opt/Live News/crb-news' }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: pack/work/news
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci && node build.js news
+        working-directory: pack
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --${{ matrix.target }} --publish never
+        env: { CSC_FOR_PULL_REQUEST: true } # pull requests skip the Mac signature otherwise; it uses no certificate or secret
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Start-Process -Wait (Get-Item release/LiveNews-Setup-*.exe) -ArgumentList '/S', '/D=C:\LiveNews'
+      - name: Install the Linux package
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y ./release/LiveNews-Linux-*.deb
+      - name: Open the Mac disk image and check its signature
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach release/LiveNews-Mac-*.dmg -mountpoint /Volumes/News
+          codesign --verify --deep --strict --verbose=2 "/Volumes/News/Live News.app"
+          lipo -archs "${{ matrix.app }}"
+          defaults read "/Volumes/News/Live News.app/Contents/Info.plist" LSMinimumSystemVersion
+      - name: Start the app and wait for headlines
+        env: { CRB_SMOKE: 1 }
+        run: |
+          run() { if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$@"; else "$@"; fi; }
+          run "${{ matrix.app }}" | tee smoke.txt
+          grep -a 'SMOKE Live news.* stories=[1-9]' smoke.txt
+      - name: Start the AppImage as downloaded
+        if: runner.os == 'Linux'
+        env: { CRB_SMOKE: 1 }
+        run: xvfb-run -a release/LiveNews-Linux-*.AppImage | grep -a 'SMOKE Live news.* stories=[1-9]'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            pack/work/news/release/LiveNews-*.exe
+            pack/work/news/release/LiveNews-*.dmg
+            pack/work/news/release/LiveNews-*.AppImage
+            pack/work/news/release/LiveNews-*.deb
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && node build.js news
+        working-directory: pack
+      - name: Build the APK
+        working-directory: pack/work/news
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          cp ../../MainActivity.java android/app/src/main/java/com/brknue/news/
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#111111' --iconBackgroundColorDark '#111111' --splashBackgroundColor '#111111' --splashBackgroundColorDark '#111111'
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon && cd ..
+          mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/LiveNews-Android-$(node -p "require('./package.json').version").apk"
+      - uses: actions/upload-artifact@v7
+        with: { name: android, path: pack/work/news/out/ }
+
+  phone:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35] # 35 is the first Android that draws apps behind the status bar
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: android, path: out }
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Use the app in an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: node pack/phone-test.mjs out/*.apk shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'phone-${{ matrix.api }}', path: shots/ }
+
+  release:
+    needs: [desktop, android, phone]
+    if: startsWith(github.ref, 'refs/tags/news-v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { path: art }
+      - name: Publish the release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test "news-v$(jq -er .apps.news.version pack/apps.json)" = "$GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Live News ${GITHUB_REF_NAME#news-v}" --notes-file news/release-notes.md art/{android,win,mac,linux}/*

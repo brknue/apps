@@ -1,8 +1,9 @@
 'use strict';
-// node build.js <app>   (budget | cards | tasks | calc)
+// node build.js <app>   (budget | cards | tasks | calc | news)
 // Makes work/<app>/: one offline HTML page (shared CSS/JS inlined, site links made absolute),
 // icons, an Electron app (electron/) and a Capacitor project (www/, capacitor.config.json).
-// CI then runs electron-builder (Windows installer) and Gradle (Android APK) in that folder.
+// CI then runs electron-builder (desktop installers) and Gradle (Android APK) in that folder.
+// An app with "live" in apps.json opens that web page instead; its bundled page is offline.html.
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
@@ -18,6 +19,7 @@ const swap = (html, from, to) => { if (!html.includes(from)) throw new Error(id 
 const noClose = (name, src) => { if (/<\/(script|style)/i.test(src)) throw new Error(name + ' would end the inline tag early'); return src; };
 
 function page() {
+  if (meta.live) return swap(read('pack/offline.html'), 'LIVE_URL', meta.live);
   const icon = read(id + '/icon.svg');
   let html = read(id + '/index.html');
   html = swap(html, '<link rel="stylesheet" href="../tool.css?v=2">', '<style>\n' + noClose('tool.css', read('tool.css')) + '</style>');
@@ -60,23 +62,28 @@ async function icons(dir) {
   fs.writeFileSync(path.join(dir, 'electron', 'app.html'), html);
   fs.copyFileSync(path.join(__dirname, 'shell.js'), path.join(dir, 'electron', 'main.js'));
   await icons(dir);
-  const name = meta.name, v = cfg.version;
+  const name = meta.name, file = name.replace(/ /g, ''), v = meta.version || cfg.version;
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
     name: 'crb-' + id, productName: name, version: v, description: meta.desc, author: 'brknue', license: 'MIT', private: true,
-    main: 'electron/main.js',
+    homepage: 'https://brknue.github.io/apps/', main: 'electron/main.js', live: meta.live,
     dependencies: { '@capacitor/android': '^7.6.11', '@capacitor/core': '^7.6.11' },
-    devDependencies: { '@capacitor/cli': '^7.6.11', electron: '^38.8.6', 'electron-builder': '^26.18.0' },
+    devDependencies: { '@capacitor/cli': '^7.6.11', electron: '^45.8.2', 'electron-builder': '^26.18.0' },
     build: {
       appId: 'com.brknue.' + id, productName: name,
       directories: { output: 'release', buildResources: 'build' },
       files: ['electron/**', 'package.json'],
       win: { icon: 'build/icon.png', target: ['nsis'] },
-      nsis: { oneClick: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, artifactName: name + '-Setup-${version}.exe' },
+      nsis: { oneClick: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, artifactName: file + '-Setup-${version}.exe' },
+      // '-' signs without a certificate: Apple silicon refuses to start an app with no signature at all
+      mac: { icon: 'build/icon.png', category: 'public.app-category.news', identity: '-', hardenedRuntime: false, target: [{ target: 'dmg', arch: ['universal'] }], artifactName: file + '-Mac-${version}.dmg' },
+      toolsets: { appimage: '1.0.3' }, // the default AppImage format needs FUSE 2, which current Linux systems leave out
+      linux: { icon: 'build/icon.png', category: 'Network', maintainer: 'brknue', target: ['AppImage', 'deb'], artifactName: file + '-Linux-${version}.${ext}' },
     },
   }, null, 2));
   fs.writeFileSync(path.join(dir, 'capacitor.config.json'), JSON.stringify({
     appId: 'com.brknue.' + id, appName: name, webDir: 'www',
-    android: { allowMixedContent: false, captureInput: true, webContentsDebuggingEnabled: false },
+    ...(meta.live && { server: { url: meta.live, errorPath: 'index.html' } }),
+    android: { allowMixedContent: false, captureInput: true, webContentsDebuggingEnabled: false, ...(meta.live && { adjustMarginsForEdgeToEdge: 'auto', backgroundColor: '#030303' }) },
   }, null, 2));
   console.log('built', dir);
 })().catch((e) => { console.error(e); process.exit(1); });

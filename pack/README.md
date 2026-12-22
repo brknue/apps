@@ -1,4 +1,4 @@
-# pack — Windows and Android builds of the web apps
+# pack — desktop and Android builds of the web apps
 
 Budget, Cards, Tasks and Calc are plain web pages in this repo (`/budget/`, `/cards/`, …).
 `pack/` turns each into a Windows installer (Electron) and an Android APK (Capacitor).
@@ -15,3 +15,13 @@ Release: bump `version` in `apps.json` and the `webapps-v…` links (`apps/i18n.
 
 Local Windows build: `npm ci && node build.js budget && cd work/budget && npm install && npx electron-builder --win nsis`
 (build from a short folder path: NSIS cannot open files with paths over 260 characters).
+
+## Live News
+
+`news` has a `live` address in `apps.json`: the app opens that page and only bundles `offline.html`, shown when it
+can’t be reached. It has its own version, page (`/news/`) and workflow. `MainActivity.java` gives the Android app a working
+back button and black system bars; `phone-test.mjs` uses the finished APK in an emulator.
+
+Release: bump the `news` version in `apps.json` and the `news-v…` links (`i18n.js`, `news/index.html`, `news/release-notes.md`),
+then push a tag `news-vX.Y.Z`. `.github/workflows/news.yml` builds, tries and publishes the APK and the Windows, macOS and Linux installers.
+The APK is signed with a throwaway key made for each build, so Android wants the old version uninstalled before a new one goes on.

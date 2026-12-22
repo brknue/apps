@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No connection</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;box-sizing:border-box;background:#030303;color:#eee;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+h1{margin:0;font-size:26px}p{margin:0;max-width:34ch;color:#a8a8a8}
+button{height:48px;padding:0 22px;margin-top:8px;border:0;border-radius:10px;background:#eee;color:#000;font:inherit;font-weight:650;cursor:pointer}
+button:focus-visible{outline:2px solid #ff9a50;outline-offset:3px}
+</style>
+</head>
+<body>
+<h1>No connection</h1>
+<p>The headlines come from the internet. They load by themselves once you’re back online.</p>
+<button type="button">Try again</button>
+<script>
+const live = 'LIVE_URL', load = () => location.replace(live);
+document.querySelector('button').onclick = load;
+// ask the site itself: a phone can call itself online before anything is reachable
+setInterval(() => fetch(live, { cache: 'no-store' }).then((r) => r.ok && load(), () => {}), 4000);
+</script>
+</body>
+</html>
