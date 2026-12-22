@@ -63,6 +63,11 @@ jobs:
           mkdir -p out
           VER=$(node -p "require('./package.json').version")
           cp android/app/build/outputs/apk/debug/app-debug.apk "out/CrbPDF-Android-$VER.apk"
+      - name: Sign the APK with the permanent key
+        run: bash ../pack/sign-apk.sh out/*.apk
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: android
