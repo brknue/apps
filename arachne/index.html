@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/apps/intro/intro.js?v=5"></script>
+<meta name="description" content="Arachne searches the web like a spider, reads the pages and answers with its sources. It also works out where a photo was taken.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#000000">
+<title>Arachne — CRB</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:#eee;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.06em;text-decoration:none}
+.right{display:flex;gap:8px;flex-wrap:wrap}
+.navbtn{height:40px;border:1px solid #2a2a2a;border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+.hero{padding:28px 0 8px}
+h1{font-size:clamp(36px,8vw,56px);margin:0 0 6px}
+.tag{color:#bbb;font-size:18px;margin:0 0 18px;max-width:60ch}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.actions>*{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #2a2a2a;border-radius:10px;background:none;color:inherit;font:inherit;text-decoration:none;font-weight:600;cursor:pointer}
+.actions button:disabled{opacity:.45;cursor:default}
+@media (hover:hover){.navbtn:hover,.actions a:hover{background:#111}}
+.note{color:#b2b1ad;font-size:14px;margin:0;max-width:68ch}
+img.shot{display:block;width:100%;height:auto;margin:26px 0 0;border:1px solid #2a2a2a;border-radius:10px}
+h2{font-weight:400;font-size:22px;margin:34px 0 10px}
+dl{margin:0}dt{color:#fff;margin-top:12px}dd{margin:2px 0 0;color:#b2b1ad;max-width:72ch}
+footer{color:#b2b1ad;font-size:13px;padding:30px 0 8px;display:flex;gap:14px;flex-wrap:wrap}
+:focus-visible{outline:2px solid #ff9a50;outline-offset:2px}
+</style>
+<link rel="stylesheet" href="/apps/crb.css?v=5">
+<script defer src="/apps/directory.js?v=1"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/apps/">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/websites/">Websites</a>
+      <a class="navbtn" href="/learning/">Learning</a>
+      <a class="navbtn" href="/research/">Research</a>
+      <a class="navbtn" href="/games/">Games</a>
+      <a class="navbtn" href="/DIY/">DIY</a>
+      <a class="navbtn" href="/apps/crimson/renderer/" title="Crimson in your browser">Crimson</a>
+      <a class="navbtn" href="/OLLM/" title="OLLM, the local AI workspace">OLLM</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Arachne</h1>
+      <p class="tag">Ask a question or add a photo. Arachne crawls the web, reads the pages and answers with its sources. The AI runs on the PC, not in a cloud.</p>
+      <div class="actions">
+        <button class="primary" id="open" type="button" disabled>Open Arachne</button>
+        <a href="https://github.com/brknue/apps/tree/main/arachne" rel="noopener">Get it for your own PC</a>
+      </div>
+      <p class="note" id="state" role="status">Checking whether the PC is awake…</p>
+      <img class="shot" src="screenshot.jpg" width="1280" height="800" alt="Arachne after a search: found pages with highlighted words and a spider walking between them on the left, the written answer with numbered sources on the right">
+    </section>
+
+    <h2>What it does</h2>
+    <dl>
+      <dt>Three depths</dt><dd>Fast answers in seconds. Deep runs several rounds of searches in about half a minute. Deepest follows links from page to page for a minute or two, opens up to 260 pages and writes a report.</dd>
+      <dt>Finds where a photo was taken</dt><dd>If the camera saved a location in the file, you get the address. If not, Arachne reads signs and buildings, searches the web for them and compares known pictures. It says how sure it is. It does not identify people.</dd>
+      <dt>Looks up records</dt><dd>Type a domain, an IP address or a CVE number to get its public registration, network and security records.</dd>
+      <dt>Shows its sources</dt><dd>Every fact carries a number that links to the page it came from. Numbers that no source contains get marked.</dd>
+    </dl>
+
+    <h2>What it cannot do</h2>
+    <p class="note">It reads public pages only: no private accounts, no paywalls. A photo without signs or a saved location is often only a guess, and Arachne says so. Check the sources before you rely on an answer.</p>
+  </main>
+  <footer><span>Arachne</span><span>Made by CRB with Claude.</span></footer>
+</div>
+<script>
+/* The PC gets a new address each time it starts and writes it into this gist. The address only leads to a password page. */
+(function () {
+  var GIST = '7d60bbf4cde668a0ee49645dcc1863e1', open = document.getElementById('open'), state = document.getElementById('state'), address = '';
+  function get(url) { return fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function awake(file) {
+    var url = file.url; if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) throw new Error('no address');
+    return get(url + '/up').then(function () { return url; });
+  }
+  function look() { /* the plain file can be 5 minutes old, the API is current but allows 60 reads an hour */
+    get('https://gist.githubusercontent.com/brknue/' + GIST + '/raw/arachne.json').then(awake)
+      .catch(function () { return get('https://api.github.com/gists/' + GIST).then(function (g) { return awake(JSON.parse(g.files['arachne.json'].content)); }); })
+      .then(function (url) { address = url; open.disabled = false; state.textContent = 'The PC is awake. Opening Arachne asks for the password.'; },
+        function () { address = ''; open.disabled = true; state.textContent = 'The PC is asleep or offline right now. This page checks again every minute.'; });
+  }
+  open.onclick = function () { if (address) location.href = address; };
+  look();
+  setInterval(function () { if (!document.hidden) look(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
+})();
+</script>
+</body>
+</html>

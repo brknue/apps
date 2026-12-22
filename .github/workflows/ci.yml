@@ -25,3 +25,5 @@ jobs:
         working-directory: crimson
       - run: node --test test/tools.test.mjs
         working-directory: atlas
+      - run: node app/test.mjs
+        working-directory: arachne

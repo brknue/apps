@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Arachne</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; display: flex; align-items: center; padding: 24px 7vw; background: #000; color: #c9ccd4; font: 16px/1.6 Arial, Helvetica, sans-serif; }
+  form { width: min(460px, 100%); }
+  h1 { font: 34px/1.25 "Sitka Text", Georgia, serif; color: #fff; margin-bottom: 26px; }
+  label { display: block; margin-bottom: 4px; }
+  .line { display: flex; gap: 12px; border-bottom: 1px solid #5fe3f0; }
+  .line:focus-within { border-bottom-width: 2px; margin-bottom: -1px; }
+  input { flex: 1; min-width: 0; padding: 12px 0; border: 0; outline: 0; background: none; color: #fff; font: 20px Arial, Helvetica, sans-serif; }
+  button { margin: 6px 0; padding: 9px 20px; border: 0; background: #ff4d7d; color: #22000c; font: bold 15px Arial, Helvetica, sans-serif; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #5fe3f0; outline-offset: 3px; }
+  p { padding-top: 14px; min-height: 40px; color: #ffc24d; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+  <h1>Arachne on your PC</h1>
+  <label for="p">Password</label>
+  <div class="line"><input id="p" name="password" type="password" autocomplete="current-password" required autofocus><button>Sign in</button></div>
+  <p role="alert"><!--message--></p>
+</form>
+</body>
+</html>
