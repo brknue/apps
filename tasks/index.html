@@ -51,7 +51,7 @@
   <main>
     <h1>Tasks</h1>
     <p class="intro">To-dos with lists, due dates and priorities. Saved on this device.</p>
-    <p class="getapp" id="getapp">Get the app: <a href="https://github.com/brknue/apps/releases/download/webapps-v1.1.0/Tasks-Setup-1.1.0.exe" rel="noopener">Windows</a> · <a href="https://github.com/brknue/apps/releases/download/webapps-v1.1.0/Tasks-Android-1.1.0.apk" rel="noopener">Android</a> · or keep using it here</p>
+    <p class="getapp" id="getapp">Get the app: <a href="https://github.com/brknue/apps/releases/download/webapps-v1.2.0/Tasks-Setup-1.2.0.exe" rel="noopener">Windows</a> · <a href="https://github.com/brknue/apps/releases/download/webapps-v1.2.0/Tasks-Android-1.2.0.apk" rel="noopener">Android</a> · or keep using it here</p>
     <form class="card" id="add" autocomplete="off">
       <div class="addrow">
         <div><label for="txt" class="vh">New task</label><input id="txt" placeholder="What needs doing?" maxlength="200" required></div>
@@ -69,7 +69,7 @@
       <div style="margin-bottom:10px"><label for="q" class="vh">Search tasks</label><input id="q" type="search" placeholder="Search tasks"></div>
       <p class="count" id="count" aria-live="polite"></p>
       <ul class="list" id="out"></ul>
-      <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="clear">Clear done</button><button class="btn" type="button" id="export">Export</button></div>
+      <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="clear">Clear done</button><button class="btn" type="button" id="export">Export</button><button class="btn" type="button" id="import">Import</button></div>
     </div>
   </main>
   <footer><span>Tasks</span><span>Runs on your device; nothing is sent anywhere.</span><span>Made by CRB with Claude.</span></footer>
@@ -103,6 +103,16 @@ function order(a, b) {
 }
 console.assert(inView({ due: '2026-01-01', done: false }, 'today', '2026-01-02') && !inView({ due: '2026-01-03', done: false }, 'today', '2026-01-02') && inView({ due: '', pri: 2, done: false }, 'today', 'x'), 'inView');
 console.assert([{ due: '', pri: 0, done: false, c: 1 }, { due: '2026-01-05', pri: 0, done: false, c: 2 }, { due: '2026-01-05', pri: 2, done: false, c: 3 }].sort(order).map(function (t) { return t.c; }).join() === '3,2,1', 'order');
+
+// one line of an export, "[ ] text  (due 2026-01-31)  (urgent)  #List", back to a task
+var PRI = ['', 'high', 'urgent'];
+function line(t) { return (t.done ? '[x] ' : '[ ] ') + t.text + (t.due ? '  (due ' + t.due + ')' : '') + (t.pri ? '  (' + PRI[t.pri] + ')' : '') + '  #' + tag(t.list); }
+function tag(l) { return l.replace(/\s+/g, '-'); }
+function parseLine(l) {
+  var m = l.trim().match(/^\[([ x])\] (.+?)(?:\s+\(due (\d{4}-\d\d-\d\d)\))?(?:\s+\((high|urgent)\))?\s+#(\S+)$/);
+  return m && { text: m[2], due: m[3] || '', pri: PRI.indexOf(m[4] || ''), list: m[5], done: m[1] === 'x' };
+}
+console.assert(['[ ] a (b) #1  (due 2026-01-31)  (urgent)  #To-do', '[x] c  #Home'].every(function (l) { return line(parseLine(l)) === l; }) && !parseLine('milk'), 'parseLine');
 
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Could not save: storage is full or blocked.'); } }
 function fillLists() {
@@ -186,8 +196,20 @@ $('clear').addEventListener('click', function () {
   if (!confirm('Delete ' + n + ' done tasks?')) return; db.t = db.t.filter(function (t) { return !t.done; }); persist(); render();
 });
 $('export').addEventListener('click', function () {
-  var lines = db.t.slice().sort(order).map(function (t) { return (t.done ? '[x] ' : '[ ] ') + t.text + (t.due ? '  (due ' + t.due + ')' : '') + '  #' + t.list.replace(/\s+/g, '-'); });
-  CRB.save('tasks-' + todayIso() + '.txt', lines.join('\n'));
+  CRB.save('tasks-' + todayIso() + '.txt', db.t.slice().sort(order).map(line).join('\n'));
+});
+$('import').addEventListener('click', function () {
+  CRB.open('.txt,text/plain', function (text) {
+    var rows = text.split(/\r?\n/).filter(function (l) { return l.trim(); }), got = rows.map(parseLine).filter(Boolean), bad = rows.length - got.length;
+    if (!got.length) { alert('No tasks found. Use the text that Export made.'); return; }
+    if (!confirm('Add ' + got.length + ' tasks?' + (bad ? ' Lines that could not be read: ' + bad + '.' : ''))) return;
+    got.forEach(function (t, i) {
+      var known = db.lists.filter(function (l) { return tag(l) === t.list; })[0];
+      if (known) t.list = known; else db.lists.push(t.list);
+      t.c = Date.now() + i; if (t.done) t.at = t.c; db.t.push(t);
+    });
+    persist(); view = 'all'; list = ''; fillViews(); fillLists(); render();
+  });
 });
 // the date can change while the page stays open (phones keep apps for days)
 document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });

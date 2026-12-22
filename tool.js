@@ -37,10 +37,10 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     },
     // A small text dialog: prompt() does not exist in the Windows app (Electron).
-    // Resolves with the text, or null when cancelled. readonly: just show text to copy.
-    ask: function (title, value, readonly) {
+    // Resolves with the text, or null when cancelled. readonly: just show text to copy. long: several lines.
+    ask: function (title, value, readonly, long) {
       return new Promise(function (resolve) {
-        var d = document.createElement('dialog'), f = document.createElement('form'), h = document.createElement('label'), i = document.createElement(readonly ? 'textarea' : 'input'), bar = document.createElement('div'), ok = document.createElement('button'), no = document.createElement('button');
+        var d = document.createElement('dialog'), f = document.createElement('form'), h = document.createElement('label'), i = document.createElement(readonly || long ? 'textarea' : 'input'), bar = document.createElement('div'), ok = document.createElement('button'), no = document.createElement('button');
         d.className = 'ask'; f.method = 'dialog'; h.textContent = title; h.htmlFor = 'askInput'; i.id = 'askInput'; i.value = value || ''; i.readOnly = !!readonly;
         bar.className = 'btns'; ok.className = 'btn primary'; ok.textContent = readonly ? 'Done' : 'OK'; ok.value = 'ok'; no.className = 'btn'; no.type = 'button'; no.textContent = 'Cancel';
         bar.append(ok); if (!readonly) bar.append(no); f.append(h, i, bar); d.append(f); document.body.appendChild(d);
@@ -50,7 +50,12 @@
       });
     },
     // Read a file the user picks (works on web, Windows and Android).
-    open: function (accept, cb) {
+    // The Android app also takes pasted text, because save() puts it on the clipboard there.
+    open: function (accept, cb, picked) {
+      if (native && !picked) {
+        window.CRB.ask('Paste the text you copied, or leave this empty to choose a file', '', false, true).then(function (t) { if (t) cb(t, 'Pasted'); else if (t === '') window.CRB.open(accept, cb, true); });
+        return;
+      }
       var i = document.createElement('input'); i.type = 'file'; i.accept = accept;
       i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result), f.name); }; r.readAsText(f); };
       i.click();

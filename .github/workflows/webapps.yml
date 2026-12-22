@@ -107,6 +107,8 @@ jobs:
             - **Calc** — scientific calculator with brackets, powers, functions and history.
 
             Everything stays on your device. **Windows** may warn once because the apps are not code-signed: *More info → Run anyway*. **Android:** open the APK and allow installing apps from your browser or file manager.
+
+            **Updating on Android:** the old version has to be uninstalled first, and that deletes what you saved in it. Before that, press *Backup* (Budget) or *Export* (Tasks, and each deck in Cards) in the old app and paste the copied text into a note. In the new app, paste it under *Restore*, *Import* or *Import file*. Cards start again in box 1, and Tasks exported from 1.1.0 or older come back without their priority.
           files: |
             art/**/*.exe
             art/**/*.apk
