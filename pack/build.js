@@ -76,6 +76,7 @@ async function icons(dir) {
       nsis: { oneClick: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, artifactName: file + '-Setup-${version}.exe' },
       // '-' signs without a certificate: Apple silicon refuses to start an app with no signature at all
       mac: { icon: 'build/icon.png', category: 'public.app-category.news', identity: '-', hardenedRuntime: false, target: [{ target: 'dmg', arch: ['universal'] }], artifactName: file + '-Mac-${version}.dmg' },
+      toolsets: { appimage: '1.0.3' }, // the default AppImage format needs FUSE 2, which current Linux systems leave out
       linux: { icon: 'build/icon.png', category: 'Network', maintainer: 'brknue', target: ['AppImage', 'deb'], artifactName: file + '-Linux-${version}.${ext}' },
     },
   }, null, 2));

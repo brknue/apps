@@ -35,6 +35,7 @@ jobs:
         working-directory: pack
       - run: npm install --no-audit --no-fund
       - run: npx electron-builder --${{ matrix.target }} --publish never
+        env: { CSC_FOR_PULL_REQUEST: true } # pull requests skip the Mac signature otherwise; it uses no certificate or secret
       - name: Install on Windows
         if: runner.os == 'Windows'
         shell: pwsh
