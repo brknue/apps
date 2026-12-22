@@ -66,6 +66,11 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx cap add android
+          # Android 15 puts the clock and battery on the app's own background: dark icons there when the phone is in light mode
+          res=android/app/src/main/res
+          mkdir $res/values-v35
+          sed 's|<item name="windowNoTitle">true</item>|&<item name="android:windowLightStatusBar">?attr/isLightTheme</item>|' $res/values/styles.xml > $res/values-v35/styles.xml
+          grep -q windowLightStatusBar $res/values-v35/styles.xml
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#111111' --iconBackgroundColorDark '#111111' --splashBackgroundColor '#111111' --splashBackgroundColorDark '#111111'
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon && cd ..
