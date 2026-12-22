@@ -15,20 +15,26 @@ const meta = cfg.apps[id];
 if (!meta) { console.error('Usage: node build.js <' + Object.keys(cfg.apps).join('|') + '>'); process.exit(1); }
 
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const swap = (html, from, to) => { if (!html.includes(from)) throw new Error(id + ': missing ' + from); return html.split(from).join(to); };
+// from: text or a /g pattern. A page that no longer has it stops the build.
+const swap = (html, from, to) => { const out = html.replaceAll(from, () => to); if (out === html) throw new Error(id + ': missing ' + from); return out; };
+// the tag for a shared file: ../tool.css?v=2 or /apps/crb.css?v=5, whatever the version
+const shared = (file) => new RegExp('<(?:link|script)[^>]*="(?:\\.\\./|/apps/)' + file + '(?:\\?v=\\d+)?"[^>]*>(?:</script>)?', 'g');
 const noClose = (name, src) => { if (/<\/(script|style)/i.test(src)) throw new Error(name + ' would end the inline tag early'); return src; };
 
 function page() {
   if (meta.live) return swap(read('pack/offline.html'), 'LIVE_URL', meta.live);
   const icon = read(id + '/icon.svg');
   let html = read(id + '/index.html');
-  html = swap(html, '<link rel="stylesheet" href="../tool.css?v=2">', '<style>\n' + noClose('tool.css', read('tool.css')) + '</style>');
-  html = swap(html, '<link rel="stylesheet" href="../crb.css?v=1">', '<style>\n' + noClose('crb.css', read('crb.css')) + '</style>');
-  html = swap(html, '<script src="../tool.js?v=2"></script>', '<script>\n' + noClose('tool.js', read('tool.js')) + '</script>');
+  html = swap(html, shared('tool.css'), '<style>\n' + noClose('tool.css', read('tool.css')) + '</style>');
+  html = swap(html, shared('crb.css'), '<style>\n' + noClose('crb.css', read('crb.css')) + '</style>');
+  html = swap(html, shared('tool.js'), '<script>\n' + noClose('tool.js', read('tool.js')) + '</script>');
+  html = swap(html, shared('directory.js'), '');                   // the site search needs the website
   html = swap(html, '<link rel="icon" href="icon.svg" type="image/svg+xml">', '<link rel="icon" href="data:image/svg+xml;base64,' + Buffer.from(icon).toString('base64') + '">');
-  html = html.replace(/\s*<p class="getapp"[\s\S]*?<\/p>/, '');      // no "download the app" inside the app
+  html = swap(html, /\s*<p class="getapp"[\s\S]*?<\/p>/g, '');       // no "download the app" inside the app
+  html = swap(html, /\s*<a class="navbtn"[^>]*>.*?<\/a>/g, '');      // nor the site's menu: its pages need the internet
   html = html.replace(/href="\//g, 'href="https://brknue.github.io/'); // site links open in the browser
-  if (/(src|href)="\.\.?\//.test(html)) throw new Error(id + ': a relative file link is left');
+  const left = html.match(/(src|href)="\.\.?\/[^>]*|<script[^>]* src=[^>]*|<link rel="stylesheet"[^>]*/);
+  if (left) throw new Error(id + ': the offline app cannot load ' + left[0]);
   return html;
 }
 

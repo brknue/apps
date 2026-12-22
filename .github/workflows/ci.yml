@@ -27,3 +27,8 @@ jobs:
         working-directory: atlas
       - run: node app/test.mjs
         working-directory: arachne
+      - name: The app packer still fits the pages it packs
+        run: |
+          npm ci
+          for app in budget cards tasks calc; do node build.js $app; done
+        working-directory: pack
