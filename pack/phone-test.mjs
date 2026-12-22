@@ -64,9 +64,9 @@ start();
 await until('the headlines are still there', has(/^Live news$/));
 
 online(false);
-sh(`am force-stop ${APP}`);
+sh(`pm clear ${APP}`); // a first start: otherwise it may show the last headlines it stored
 start();
-await until('offline: it says so', has(/^No connection$/));
+await until('first start offline: it says so', has(/^No connection$/));
 shot('4-offline');
 back();
 await until('offline: back leaves the app', () => front() !== APP, 20);
