@@ -27,6 +27,15 @@ jobs:
         working-directory: atlas
       - run: node app/test.mjs
         working-directory: arachne
+
+  # its own job: the live tests above depend on other sites and would hide this result
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: The app packer still fits the pages it packs
         run: |
           npm ci
