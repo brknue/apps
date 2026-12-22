@@ -13,7 +13,7 @@ const TOOL = {
 };
 
 async function handle(method, params) {
-  if (method === 'initialize') return { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'arachne', version: '2.0.0' } };
+  if (method === 'initialize') return { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'arachne', version: '3.0.0' } };
   if (method === 'tools/list') return { tools: [TOOL] };
   if (method !== 'tools/call' || params.name !== TOOL.name) throw new Error('Unknown method');
   const { question, queries = [], depth } = params.arguments || {};

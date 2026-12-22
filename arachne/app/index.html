@@ -332,6 +332,7 @@ async function start(question, depth) {
     read({ ok }) { if (ok) read++; if (!sources.length) progress(); },
     step({ text }) { say(text); },
     sources(d) {
+      if (d.fresh) answer = ''; // a second attempt replaces the first
       sources = d.sources; if (sources.length) say(`Writing from ${sources.length} sources`);
       for (const s of sources) for (const r of byUrl.get(s.url) || []) r.used = true;
       $('srcHead').hidden = !sources.length;
@@ -371,11 +372,12 @@ $('form').addEventListener('submit', (e) => {
 
 // While this page is visible the model stays loaded; hidden or closed, the PC gets its graphics memory back.
 let ready = false;
-async function alive() {
+async function alive(level = '') {
   if (document.hidden) return;
-  try { const r = await call('/alive', ''); if (r.error) { ready = false; if (!busy) say(r.error); } else if (r.ready && !ready) { ready = true; if (!busy && !photo) say('Ready'); } } catch (e) { ready = false; if (!busy) say(e.name === 'TypeError' ? LOST : e.message); }
+  try { const r = await call('/alive', level); if (r.error) { ready = false; if (!busy) say(r.error); } else if (r.ready && !ready) { ready = true; if (!busy && !photo) say('Ready'); } } catch (e) { ready = false; if (!busy) say(e.name === 'TypeError' ? LOST : e.message); }
 }
-alive(); setInterval(alive, 20000);
+alive(); setInterval(() => alive(), 20000);
+for (const r of document.querySelectorAll('[name=mode]')) r.addEventListener('change', () => alive(r.value)); // Fast and Deep use different models
 document.addEventListener('visibilitychange', () => { if (document.hidden) ready = false; else alive(); });
 addEventListener('pagehide', () => navigator.sendBeacon('/bye', busy?.id || ''));
 

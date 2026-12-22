@@ -1,12 +1,20 @@
 // Offline self-check: node test.mjs
 import assert from 'node:assert/strict';
+import dns from 'node:dns/promises';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { asPrompt, check, gather, htmlToText, pageLinks, privateIp, rank, readPage, targets, words } from './engine.mjs';
-import { readExif, sharedWords } from './photo.mjs';
+import { modelFiles } from './model.mjs';
+import { readExif, sharedWords, wholeNames } from './photo.mjs';
+import { extend, isNote, nextSearch, noteEnds } from './research.mjs';
 
 // text extraction
 const page = htmlToText('<title>A &amp; B</title><nav>menu</nav><article><h1>Hi</h1><script>evil()</script><p title="a">One&#39;s <b>two</b></p></article>');
 assert.deepEqual(page, { title: 'A & B', text: "Hi\nOne's two" });
+assert.equal(htmlToText(`<article><p>Born <span data-mw='{"html":"<b>code</b>"}'>1900</span></p></article>`).text, 'Born 1900');
 
+assert.equal(htmlToText('<main><p>Text</p><div class="navbox a">kept</div><ol class="mw-references references"><li>note</li></ol><div class="navbox-styles"></div><div class="navbox">Other towns</div></main>').text, 'Text\nkept\nnote');
 for (const bad of ['<!--', '<script ', '<a "', '<article ', '<', '<p\n']) { const t = performance.now(); htmlToText(bad.repeat(1.5e6 / bad.length)); assert(performance.now() - t < 1500, 'slow on ' + bad); }
 
 // local addresses are never fetched
@@ -29,6 +37,14 @@ const sources = rank(docs, new Map(words('ollama founders').map((w) => [w, 2])),
 assert.deepEqual(sources.map((s) => [s.id, s.url]), [[1, 'https://b.test/']]);
 assert.match(asPrompt(sources), /^\[1\] Ollama \(b\.test\)\nOllama was founded/);
 assert.deepEqual(rank([], new Map(), { chars: 100 }), []);
+{ // the footnotes of an article repeat its words, the table holds the number
+  const notes = '↑ "Census population 2000" . Census population 2000 . Retrieved March 15, 2020 .\n'.repeat(10), table = 'Census Pop. Note\n1990 444,719\n2000 506,132\n' + 'Rows of the table of this city with other words in it\n'.repeat(12);
+  const [city] = rank([{ title: 'City', url: 'https://c.test/', text: notes + table }], new Map(words('census population 2000').map((w) => [w, 3])), { chars: 900, perDoc: 1 });
+  assert.match(city.text, /506,132/);
+}
+{ const part = (s) => s.padEnd(790, ' filler'), article = { title: 'Phone X', url: 'https://x.test/', text: [part('Phone X is a phone.'), part('It has a screen.'), part('Its launch price was $999.')].join('\n') }; // an article asked for by name gives its beginning and its best passages
+  const [top] = rank([...Array.from({ length: 9 }, (_, i) => ({ title: 'Launch price', url: `https://n${i}.test/`, text: `Launch price launch price launch price ${i}` })), article], new Map(words('launch price').map((w) => [w, 3])), { chars: 1700, perDoc: 2, lead: (d) => d === article });
+  assert(top.url === 'https://x.test/' && /Phone X is/.test(top.text) && /\$999/.test(top.text)); }
 const dated = [{ title: 'Blender release', url: 'https://old.test/', date: '2022-03-02', text: 'Blender release Blender release Blender release notes.' }, { title: 'Blender', url: 'https://new.test/', date: new Date().toISOString().slice(0, 10), text: 'The Blender release is out.' }];
 const topOf = (recent) => rank(dated, new Map([['blende', 2], ['releas', 2]]), { chars: 5000, recent })[0].url;
 assert.deepEqual([topOf(false), topOf(true)], ['https://old.test/', 'https://new.test/']);
@@ -44,6 +60,28 @@ assert.equal(check('Ollama raised money [9]. Fine [1] .', src).answer, 'Ollama r
 assert.equal(check('Ollama raised [1], [8], [9]. A, b, c.', src).answer, 'Ollama raised [1]. A, b, c.');
 const many = [1, 2, 3, 4, 5].map((id) => ({ id, title: 'Coelacanth', date: '', text: id === 5 ? 'The coelacanth was caught alive in 1938.' : 'The coelacanth was caught.' }));
 assert.equal(check('The coelacanth was caught alive [1][2][3][4][5].', many).answer, 'The coelacanth was caught alive [1][2][5].');
+
+// what is still missing: the model's note becomes the next search, new passages go to the end and pages keep their number
+assert.deepEqual(nextSearch('MISSING: Who led X in 1969?\nARTICLES: "Marie Curie"; 1998 FIFA World Cup\nSEARCH: "x leader 1969"; x president'),
+  { step: 'Who led X in 1969?', list: [{ article: 'Marie Curie' }, { article: '1998 FIFA World Cup' }, { ask: 'Who led X in 1969?', queries: ['x leader 1969', 'x president'] }] });
+assert(isNote('**MISSING:** A?') && isNote('It is Plutonium.\n\nMISSING: which element has number 101') && !isNote('The missing piece is A.\nMissing people are listed elsewhere.'));
+assert.deepEqual(nextSearch('MISSING\n1. first query\n2. "second query"').list, ['first query', 'second query']);
+assert.deepEqual(nextSearch('MISSING: who?\nSEARCH: a; b\n\nConclusion:\nThe sources do not name anyone who fits.').list, [{ ask: 'who?', queries: ['a', 'b'] }]);
+assert.deepEqual(nextSearch('MISSING: who?\nSEARCH: a; b\n\n**The Mayor**\nThe Birth City').list, [{ ask: 'who?', queries: ['a', 'b'] }]);
+assert.deepEqual(nextSearch('MISSING: who?\nSEARCH:\n1. a\n2. b\n\nThe Mayor').list, [{ ask: 'who?', queries: ['a', 'b'] }]);
+assert.deepEqual(nextSearch('It is X.\n\n### Direct Answer\nIt is X [1].\n\nMISSING: who?\nARTICLES: A\nSEARCH: a; b\n').list, [{ article: 'A' }, { ask: 'who?', queries: ['a', 'b'] }]);
+assert(noteEnds('It is not named.\n\nMISSING: who?\nARTICLES: A; B\nSEARCH: a; b\n') && noteEnds('MISSING\n1. first\n2. second\n')); // nothing after this is worth waiting for
+assert(!['MISSING: who?\nARTICLES: A; B\nSEARCH: a; b', 'MISSING\nwho?\nARTICLES: A\n', 'MISSING\n1. first\n2. sec', 'He was born in 1900 [1].\n\nHe led X.\n\nMore.\n'].some(noteEnds));
+assert.deepEqual(nextSearch('MISSING: only this?').list, [{ ask: 'only this?', queries: ['only this?'] }]);
+assert.deepEqual(extend([{ id: 1, url: 'a', text: 'one\n[…]\ntwo' }, { id: 2, url: 'b', text: 'x' }], [{ id: 1, url: 'c', text: 'new' }, { id: 2, url: 'a', text: 'two\n[…]\nthree' }, { id: 3, url: 'b', text: 'x' }]).slice(2),
+  [{ id: 3, url: 'c', text: 'new' }, { id: 1, url: 'a', text: 'three' }]);
+
+// a model counts as downloaded only when all of its parts are there
+{ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arachne-')), put = (n) => fs.writeFileSync(path.join(dir, n), '');
+  assert.equal(modelFiles(dir), null); put('mmproj-A.gguf'); assert.equal(modelFiles(dir), null);
+  put('A-00001-of-00002.gguf'); assert.equal(modelFiles(dir), null);
+  put('A-00002-of-00002.gguf'); assert.deepEqual(modelFiles(dir), { model: path.join(dir, 'A-00001-of-00002.gguf'), eyes: path.join(dir, 'mmproj-A.gguf') });
+  fs.rmSync(dir, { recursive: true }); assert.equal(modelFiles(dir), null); }
 
 // links inside pages: resolved, cleaned, and safe on malformed input
 assert.deepEqual(pageLinks('<a href="/x?a=1&amp;b=2#top">Read <b>more</b></a><a href="mailto:a@b.c">m</a><a href=\'javascript:1\'>j</a><a name="n">n</a>', 'https://a.test/p/'), [{ url: 'https://a.test/x?a=1&b=2', text: 'Read more' }]);
@@ -73,6 +111,7 @@ assert.deepEqual(readExif(Buffer.from('not a photo')), {});
 // photo: a whole name on a page is proof, single common words are not
 assert.equal(sharedWords(['TAUBE NICINSKI', '1477'], 'Stolperstein: hier wohnte Taube Nicinski').whole, true);
 assert.equal(sharedWords(['FIGA PARA HISTÓRIA'], 'Uma viagem para a história').whole, false);
+assert.deepEqual(wholeNames(['TAUBE', 'NICINSKI', 'Café Ada', '12'], ['HIER WOHNTE', 'TAUBE NICINSKI', 'A LONG LINE ABOUT TAUBE THAT IS NO NAME AT ALL']), ['TAUBE NICINSKI', 'Café Ada']);
 assert.deepEqual([...sharedWords(['Café 1871'], 'built in 1871, with a cafe')], ['café']);
 
 // search services: a refusal (as an error or as a polite message) moves on to the next one and is remembered; all refusing is reported
@@ -88,6 +127,24 @@ globalThis.fetch = async (u, init) => {
 let got = await gather('zebra stripes flies');
 assert.equal(got.thin, false); assert.equal(got.sources[0].via, 'Tavily');
 calls.length = 0; got = await gather('zebra stripes flies again'); assert(!calls.includes('search.parallel.ai'), 'a service on a break is left alone');
+
+// digging deeper: a whole article replaces the snippet of the same page, and pages about the next step stay although they do not name the topic
+const services = globalThis.fetch; dns.lookup = async () => [{ address: '93.184.215.14' }];
+const long = Array.from({ length: 1200 }, (_, i) => `Room ${i} of Zebra College closed in 1969. `).join('') + 'The last head of Zebra College was Ada Quill.';
+globalThis.fetch = async (u, init) => {
+  u = String(u); const { objective, query } = init?.body ? JSON.parse(init.body).params.arguments : {}, asked = objective || query || '';
+  if (/wikipedia\.org\/wiki\/Zebra_College/.test(u)) return new Response(`<title>Zebra College - Wikipedia</title><article><p>${long}</p></article>`, { headers: { 'content-type': 'text/html' } });
+  if (/you\.com|tavily|firecrawl|parallel/.test(u)) return reply({ result: { content: [{ type: 'text', text: JSON.stringify({ results: /Quill/.test(asked)
+    ? [{ title: 'Ada Quill', url: 'https://quill.test/', content: 'Ada Quill was born in Oslo and studied in Bergen.' }]
+    : ['https://en.wikipedia.org/wiki/Zebra_College', 'https://a.test/', 'https://b.test/', 'https://c.test/'].map((url) => ({ title: 'Zebra College', url, content: 'Zebra College head born where, a page about ' + url })) }) }] } });
+  throw new Error('offline');
+};
+got = await gather('Where was the last head of Zebra College born?', { depth: 1, plan: async () => [{ article: 'Zebra College - Wikipedia' }] });
+assert.equal(got.sources.filter((s) => /Zebra_College/.test(s.url)).length, 1); assert(got.sources.some((s) => /Ada Quill/.test(s.text)), 'the whole article was read');
+got = await got.dig([{ ask: 'Where was Ada Quill born?', queries: ['Ada Quill born'] }]);
+assert(got.pick(9000, 'Ada Quill born').some((s) => s.url === 'https://quill.test/'), 'a page about the next step is kept');
+globalThis.fetch = services;
+
 refuse = /parallel|you\.com|tavily|firecrawl/; got = await gather('zebra stripes flies'); assert.equal(got.thin, 'limit'); assert.equal(got.sources.length, 0);
 globalThis.fetch = real;
 console.log('ok');

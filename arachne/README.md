@@ -1,22 +1,36 @@
 # Arachne
 
-A research engine for Windows. It searches the web, reads the pages, follows links and writes an answer with numbered sources. It can also work out where a photo was taken. The model runs on your own graphics card through [OLLM](https://brknue.github.io/OLLM/).
+A research engine for Windows. It searches the web, reads the pages, follows links and writes an answer with numbered sources. It can also work out where a photo was taken. The models run on your own graphics card through [OLLM](https://brknue.github.io/OLLM/).
 
 ## Set it up
 
-You need Windows 10 or 11, a graphics card with about 5 GB of free memory, [OLLM](https://brknue.github.io/OLLM/), [Node.js 22 or newer](https://nodejs.org/) and [uv](https://docs.astral.sh/uv/).
+You need Windows 10 or 11, [OLLM](https://brknue.github.io/OLLM/) and [Node.js 22 or newer](https://nodejs.org/). Open OLLM once so it installs its engine.
 
-1. Open OLLM once so it installs its engine, then download **Qwen3.5 4B** in it.
-2. Get this folder: `git clone --depth 1 https://github.com/brknue/apps`, then open PowerShell in `apps\arachne\app`.
-3. Build the model. It is a copy of Qwen3.5 4B with research instructions built in, and takes 3 GB:
+There are two models. Arachne uses one at a time and switches in about 4 seconds.
+
+| Model | Used for | Free graphics memory | Download |
+|---|---|---|---|
+| Arachne 4B | Fast answers and photos | about 5 GB | 3.2 GB |
+| Arachne 9B | Deep and Deepest | about 7 GB | 5.9 GB |
+
+One of them is enough. With only Arachne 9B, photos do not work.
+
+1. In OLLM, open **Models** and download Arachne 4B, Arachne 9B or both. If your version of OLLM does not list them, run this in PowerShell instead:
 
 ```powershell
-$m = "$env:APPDATA\OLLM\models"
-uv run --no-project --with gguf python build-model.py "$m\qwen3.5-4b\Qwen3.5-4B-Q4_K_M.gguf" "$m\arachne-4b\Arachne-4B-Q4_K_M.gguf"
-Copy-Item "$m\qwen3.5-4b\mmproj-Qwen3.5-4B-Q8_0.gguf" "$m\arachne-4b\mmproj-Arachne-4B-Q8_0.gguf"
+$from = "https://github.com/brknue/OLLM/releases/download/arachne-models-1"
+$to = "$env:APPDATA\OLLM\models"
+$files = @{
+  "arachne-4b" = "Arachne-4B-Q4_K_M-00001-of-00002.gguf", "Arachne-4B-Q4_K_M-00002-of-00002.gguf", "mmproj-Arachne-4B-Q8_0.gguf"
+  "arachne-9b" = "Arachne-9B-Q4_K_M-00001-of-00003.gguf", "Arachne-9B-Q4_K_M-00002-of-00003.gguf", "Arachne-9B-Q4_K_M-00003-of-00003.gguf"
+}
+foreach ($m in $files.Keys) { foreach ($f in $files[$m]) { curl.exe -fL --create-dirs -o "$to\$m\$f" "$from/$f" } }
 ```
 
-4. Start it with `node server.mjs`. A window opens.
+2. Get this folder: `git clone --depth 1 https://github.com/brknue/apps`, then open PowerShell in `apps\arachne\app`.
+3. Start it with `node server.mjs`. A window opens.
+
+The models are Qwen3.5 4B and 9B with research instructions built in. `build-model.py` shows exactly how they were made.
 
 `node test.mjs` runs the offline self-check.
 
