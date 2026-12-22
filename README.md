@@ -1,6 +1,6 @@
 # CRB Apps
 
-[Browse apps](https://brknue.github.io/apps/) · [Second Brain](https://brknue.github.io/apps/secondbrain/) · [Crimson](https://brknue.github.io/apps/crimson/) · [Releases](https://github.com/brknue/apps/releases)
+[Browse apps](https://brknue.github.io/apps/) · [Live News](https://brknue.github.io/apps/news/) · [Second Brain](https://brknue.github.io/apps/secondbrain/) · [Crimson](https://brknue.github.io/apps/crimson/) · [Releases](https://github.com/brknue/apps/releases)
 
 Open **Find** or press **Ctrl+K** (⌘K on Mac) to search across the collection. Use the arrow keys and Enter to open a result. Stars save shortcuts in the current browser. Search terms stay in the browser.
 

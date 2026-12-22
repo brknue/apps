@@ -34,7 +34,7 @@ for(const [group,title,path] of entries){
     check('/games/games/'+id+'.js');
   }
 }
-for(const page of [...pages,'apps/secondbrain','apps/crimson','apps/arachne','apps/crbhub','OLLM/docs.html','apps/notes','apps/tasks','apps/units','apps/budget','apps/timer','apps/split','apps/cards','apps/calc','apps/typing','apps/passwords']){
+for(const page of [...pages,'apps/secondbrain','apps/news','apps/crimson','apps/arachne','apps/crbhub','OLLM/docs.html','apps/notes','apps/tasks','apps/units','apps/budget','apps/timer','apps/split','apps/cards','apps/calc','apps/typing','apps/passwords']){
   const base='/'+page+(page.endsWith('.html')?'':'/');
   const html=readFileSync(check(base),'utf8');
   assert(html.includes('/apps/directory.js') && html.includes('href="/DIY/"'),'Missing navigation on '+base);
