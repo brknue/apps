@@ -12,6 +12,7 @@ Release: bump `version` in `apps.json` and the `webapps-v…` links (`apps/i18n.
 `crimson/renderer/data.js` notes), then push a tag `webapps-vX.Y.Z`.
 `.github/workflows/webapps.yml` builds all four for Windows and Android and attaches
 `<App>-Setup-X.Y.Z.exe` and `<App>-Android-X.Y.Z.apk` to one release.
+On Android, the text from Backup or Export can be pasted into Restore or Import.
 
 Local Windows build: `npm ci && node build.js budget && cd work/budget && npm install && npx electron-builder --win nsis`
 (build from a short folder path: NSIS cannot open files with paths over 260 characters).
