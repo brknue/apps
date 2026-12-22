@@ -41,8 +41,10 @@ function dropBlocks(html) {
 }
 
 export function htmlToText(html) {
+  html = html.replace(/\sdata-mw=(?:'[^']*'|"[^"]*")/g, ''); // Wikipedia keeps page code with tags of its own in here
   const title = strip(/<title[^<>]*>([^<]*)/i.exec(html)?.[1]);
-  const from = html.search(/<(article|main)[\s>]/i), to = Math.max(html.lastIndexOf('</article>'), html.lastIndexOf('</main>'));
+  const notes = html.lastIndexOf(' references">'), boxes = notes < 0 ? -1 : html.indexOf('<div class="navbox', notes); // the link boxes at the end of a Wikipedia article
+  const from = html.search(/<(article|main)[\s>]/i), to = boxes > 0 ? boxes : Math.max(html.lastIndexOf('</article>'), html.lastIndexOf('</main>'));
   const text = decode(dropBlocks(from >= 0 && to > from ? html.slice(from, to) : html)
     .replace(/<\/?(p|div|section|h[1-6]|li|tr|table|blockquote|pre|br|hr)\b[^<>]*>/gi, '\n')
     .replace(/<[^<>]*>/g, ' '))
@@ -138,7 +140,7 @@ async function service(name, url, headers, tool, args, signal, retry = true) {
 const PARALLEL = ['Parallel', 'https://search.parallel.ai/mcp', {}], TAVILY = ['Tavily', 'https://mcp.tavily.com/mcp/', { 'X-Tavily-Access-Mode': 'keyless' }];
 const FIRECRAWL = ['Firecrawl', 'https://mcp.firecrawl.dev/v2/mcp', {}], YOU = ['You.com', 'https://api.you.com/mcp?profile=free', {}];
 const ENGINES = [
-  (ask, queries, signal, session) => service(...PARALLEL, 'web_search', { objective: ask, search_queries: queries, session_id: session }, signal),
+  (ask, queries, signal, session) => service(...PARALLEL, 'web_search', { objective: ask, search_queries: queries.length > 1 ? queries : [...queries, keywords(queries[0])], session_id: session }, signal),
   (ask, [query], signal) => service(...TAVILY, 'tavily_search', { query, max_results: 10 }, signal),
   (ask, [query], signal) => service(...FIRECRAWL, 'firecrawl_search', { query, limit: 10 }, signal),
   (ask, [query], signal) => service(...YOU, 'you-search', { query, count: 10, highlights: true }, signal), // only 100 a day, so it is the reserve
@@ -167,6 +169,18 @@ async function news(q, signal) {
 async function wikipedia(q, signal, lang = 'en') {
   const j = await json(`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&exlimit=4&format=json&gsrsearch=` + encodeURIComponent(keywords(q)), signal);
   return Object.values(j.query?.pages || {}).map((p) => ({ title: p.title + ' (Wikipedia)', url: `https://${lang}.wikipedia.org/wiki/` + encodeURIComponent(p.title.replace(/ /g, '_')), text: p.extract || '' }));
+}
+// Reads whole Wikipedia articles by name. No search service is involved, so this still works when their free limits are used up.
+async function articles(names, signal) {
+  const wiki = 'https://en.wikipedia.org/', at = (title) => wiki + 'wiki/' + encodeURIComponent(title.trim().replace(/ /g, '_')), found = new Map();
+  const read = async (url) => { const p = await readPage(url, signal); if (/may (?:also )?refer to:/.test(p.text.slice(0, 400))) throw Object.assign(new Error('Several articles have this name'), { status: 404 }); found.set(url, p); };
+  const wrong = (await Promise.all(names.map((n) => read(at(n)).then(() => '', (e) => (e.status === 404 ? n : ''))))).filter(Boolean);
+  if (wrong.length) { // no such article: one search for all of these names, because Wikipedia allows only a few searches in a row
+    const hits = (await json(wiki + 'w/api.php?action=query&list=search&srlimit=3&format=json&srsearch=' + encodeURIComponent(wrong.map((n) => `(${keywords(n)})`).join(' OR ')), signal)).query?.search || [];
+    const asked = new Set(wrong.flatMap(words)), close = (t) => { const w = words(t); return w.filter((x) => asked.has(x)).length * 2 >= w.length; };
+    await Promise.allSettled(hits.filter((h) => close(h.title)).map((h) => read(at(h.title))));
+  }
+  return [...found].map(([url, p]) => ({ title: p.title.replace(/ [-–] Wikipedia$/, '') + ' (Wikipedia)', url, text: p.text.slice(0, 150000), full: true }));
 }
 async function papers(q, signal) {
   const j = await json('https://api.openalex.org/works?per_page=6&select=display_name,doi,id,publication_date,abstract_inverted_index&search=' + encodeURIComponent(keywords(q)), signal);
@@ -244,11 +258,11 @@ function chunk(text) {
 }
 
 // BM25 over passages from every page; returns numbered sources with their best passages.
-export function rank(docs, weights, { chars, perDoc = 3, recent = false }) {
-  const passages = docs.flatMap((d) => chunk(d.text).map((text) => {
+export function rank(docs, weights, { chars, perDoc = 3, recent = false, lead = () => false, leads = perDoc }) {
+  const passages = docs.flatMap((d) => chunk(d.text).map((text, i) => {
     const tf = new Map(); const w = words(d.title + ' ' + text);
     for (const t of w) if (weights.has(t)) tf.set(t, (tf.get(t) || 0) + 1);
-    return { d, text, tf, len: w.length };
+    return { d, text, tf, len: w.length, first: !i };
   }));
   const avg = passages.reduce((a, p) => a + p.len, 0) / (passages.length || 1);
   const df = new Map();
@@ -257,14 +271,17 @@ export function rank(docs, weights, { chars, perDoc = 3, recent = false }) {
     p.score = p.d.osint ? 1000 : 0; // official records first
     for (const [t, n] of p.tf) p.score += weights.get(t) * Math.log(1 + (passages.length - df.get(t) + 0.5) / (df.get(t) + 0.5)) * (n * 2.2) / (n + 1.2 * (0.25 + 0.75 * p.len / avg));
     if (p.d.social) p.score /= 2;
+    if ((p.text.match(/^[↑^] /gm) || []).length * 2 >= p.text.split('\n').length) p.score /= 4; // footnotes repeat the words of a page without its facts
   }
   // For "latest" questions, a page over a year old counts for less with every year.
   if (recent) for (const p of passages) { const years = (Date.now() - Date.parse(p.d.date)) / 3.156e10; if (years > 1 && !p.d.osint) p.score /= years * 2; }
+  // Then the articles that were asked for by name: how they begin and their best passages.
+  for (const d of docs.filter(lead)) passages.filter((p) => p.d === d).sort((a, b) => b.first - a.first || b.score - a.score).slice(0, leads).forEach((p) => { p.score += 500; });
   passages.sort((a, b) => b.score - a.score);
   const picked = new Map(), seen = new Set(); let used = 0;
   for (const p of passages) {
     const key = p.text.replace(/\W+/g, '').slice(0, 90), list = picked.get(p.d) || [];
-    if (!p.score || list.length >= perDoc || seen.has(key) || used + p.text.length > chars) continue;
+    if (!p.score || list.length >= (lead(p.d) ? leads : perDoc) || seen.has(key) || used + p.text.length > chars) continue;
     seen.add(key); used += p.text.length; picked.set(p.d, [...list, p.text]);
   }
   return [...picked].map(([d, ps], i) => ({ id: i + 1, title: d.title, url: d.url, date: d.date || '', via: d.via, text: ps.join('\n[…]\n') }));
@@ -279,30 +296,35 @@ const urlKey = (u) => { const x = new URL(u); return x.hostname.replace(/^www\./
 
 const LEVELS = [
   { rounds: 0, limit: 3500, budget: 12, chars: 14000 }, // fast
-  { rounds: 2, limit: 7000, budget: 45, chars: 32000 }, // deep
+  { rounds: 0, limit: 7000, budget: 45, chars: 16000 }, // deep
   { rounds: 4, limit: 9000, budget: 260, chars: 30000 }, // deepest: also follows links, for at most 100 seconds
 ];
 
 // plan(sources|null) returns more searches: first from the question alone, later from what is still missing.
-// A search is a query, or { ask, queries } for a part of the question that gets its own search.
-export async function gather(question, { plan = async () => [], emit = () => {}, signal = new AbortController().signal, depth = 0 } = {}) {
+// A search is a query, { ask, queries } for a part of the question that gets its own search, or { article } for a Wikipedia article to read.
+// quick returns as soon as there is something to answer from. The planned searches then continue in the background without using up
+// the services' free limits. dig(list) waits for them and searches for what is still missing, stop() ends them.
+export async function gather(question, { plan = async () => [], emit = () => {}, signal: outer = new AbortController().signal, depth = 0, quick = false } = {}) {
+  const own = new AbortController(), signal = AbortSignal.any([outer, own.signal]);
   const docs = new Map(), asked = new Set([question.toLowerCase()]), weights = new Map(), frontier = new Map(), started = Date.now();
   const { rounds, limit: usual, budget, chars: room } = LEVELS[depth], session = randomUUID(), slot = limiter(depth > 1 ? 32 : 16);
   let reads = 0, read = 0, wavesDone = 0;
   const { ips, domains, cves } = targets(question), records = ips.length + domains.length + cves.length > 0;
   const certs = depth > 0 || /subdomain|certificat|zertifikat|osint|infrastru/i.test(question); // crt.sh is slow, so only when it matters
   const recent = /\b(latest|newest|recent|current|currently|now|today|news|neu(?:e|er|es)?ste[nrs]?|aktuell\w*|heute|jetzt)\b/i.test(question);
-  const german = /\b(der|die|das|und|ist|wer|wie|was|wo|wann|warum|welche[rs]?|gibt|von|für)\b/i.test(question);
+  const german = /\b(der|das|und|ist|wer|wie|wann|warum|welche[rs]?|gibt|für|nicht|eine?|wurde)\b/i.test(question);
   const patient = depth > 0 || (certs && domains.length > 0), limit = patient ? Math.max(usual, 7000) : usual;
   const weigh = (q, w) => { for (const t of words(q)) weights.set(t, Math.max(w, weights.get(t) || 0)); };
   weigh(question, 2);
   const need = weights.size < 3 ? weights.size : Math.min(3, Math.ceil(weights.size / 2)); // question words a result must share
   const relevant = (h) => h.osint || new Set(words(h.title + ' ' + h.text).filter((t) => weights.has(t))).size >= need;
 
-  const add = (h, via) => {
+  const add = (h, via, later = false) => {
     let key; try { key = urlKey(h.url); } catch { return null; }
-    if (docs.has(key) || !relevant(h)) return null;
-    const d = { ...h, via, title: h.title.replace(/\s+/g, ' ').trim() }; docs.set(key, d);
+    const known = docs.get(key);
+    if (known && h.full && h.text.length > known.text.length) Object.assign(known, { text: h.text, full: true, later }); // the whole article replaces the snippet a search found
+    if (known || !relevant(h)) return null;
+    const d = { ...h, via, title: h.title.replace(/\s+/g, ' ').trim(), later }; docs.set(key, d);
     emit('page', { title: d.title, url: d.url, via, text: d.text.slice(0, 700) });
     return d;
   };
@@ -344,19 +366,19 @@ export async function gather(question, { plan = async () => [], emit = () => {},
     return next.length;
   };
 
-  const wave = async (groups, first, ms) => {
+  const wave = async (groups, first, ms, titles = [], cheap = false) => {
     const over = new AbortController(), stop = AbortSignal.any([signal, over.signal, AbortSignal.timeout(ms)]), reading = [], hard = [];
     const run = (via, hits) => hits.then((list) => {
       if (stop.aborted) return;
       for (const h of list) {
-        const d = add(h, h.via || via);
+        const d = add(h, h.via || via, !first && wavesDone);
         if (d && !d.full && !(d.rich && !d.short && !depth) && reads < budget) { reads++; reading.push(slot(() => open(d, stop, hard))); }
       }
     }, (e) => { if (!stop.aborted) emit('miss', { via, error: e.message }); });
     const queries = groups.flatMap((g) => g.queries), turn = first ? 0 : 1 + wavesDone++;
     for (const q of queries) emit('query', { q });
-    const main = Promise.all(groups.map((g, i) => run('Web search', search(g.ask, g.queries, stop, session, depth ? turn + i : 0))));
-    const jobs = [main, ...(queries.length ? [run('Wikipedia', wikipedia(queries[0], stop))] : []), ...queries.slice(0, 5).flatMap((q) => [run('Mwmbl', mwmbl(q, stop)), run('Bing News', news(q, stop))])];
+    const main = Promise.all(cheap ? [] : groups.map((g, i) => run('Web search', search(g.ask, g.queries, stop, session, depth ? turn + i : 0))));
+    const jobs = [main, ...(titles.length ? [run('Wikipedia', articles(titles, stop))] : queries.length ? [run('Wikipedia', wikipedia(queries[0], stop))] : []), ...queries.slice(0, 5).flatMap((q) => [run('Mwmbl', mwmbl(q, stop)), run('Bing News', news(q, stop))])];
     if (first) {
       jobs.push(run('OpenAlex', papers(question, stop)), run('Hacker News', hackerNews(question, stop)), run('GitHub', github(question, stop)),
         ...domains.flatMap((d) => [run('RDAP', osint.registration(d, stop)), ...(certs ? [run('crt.sh', osint.certificates(d, stop))] : []), run('DNS', osint.dns(d, stop)), run('Wayback Machine', osint.archive(d, stop))]),
@@ -364,13 +386,19 @@ export async function gather(question, { plan = async () => [], emit = () => {},
       if (depth > 1) jobs.push(run('Europe PMC', medicine(question, stop)), run('Bluesky', bluesky(question, stop)), run('Lemmy', lemmy(question, stop)));
       if (german) jobs.push(run('Wikipedia', wikipedia(question, stop, 'de')));
     } else if (depth > 1) jobs.push(follow(stop));
-    // Fast mode does not wait for slow sites once there is plenty to write from.
-    const enough = main.then(() => new Promise((done) => { if (!patient && docs.size >= 8) setTimeout(done, records ? 1500 : 600); }));
+    // Once the search service has answered, slow sites get only a little more time. Public records are always waited for in the deeper levels.
+    const grace = () => {
+      const rich = [...docs.values()].filter((d) => d.rich).length;
+      if (depth) return records ? 0 : [0, 1800, 3500][depth];
+      if (patient || (quick ? (first ? !rich : cheap) : docs.size < 8)) return 0;
+      return records ? 1500 : !quick || rich < 4 ? 600 : first ? 100 : 1200;
+    };
+    const enough = main.then(() => new Promise((done) => { const ms = grace(); if (ms) setTimeout(done, ms); }));
     await until(Promise.race([Promise.all(jobs).then(() => Promise.all(reading)), enough]), stop).catch(() => signal.throwIfAborted());
     over.abort();
     if (depth && hard.length) { // PDFs and script-built pages, ten at most
       const byKey = new Map(hard.slice(0, 10).map((d) => [urlKey(d.url), d]));
-      const pages = await readHard([...byKey.values()].map((d) => d.url), question, AbortSignal.any([signal, AbortSignal.timeout(9000)]), session).catch(() => { signal.throwIfAborted(); return []; });
+      const pages = await readHard([...byKey.values()].map((d) => d.url), question, AbortSignal.any([signal, AbortSignal.timeout(5000)]), session).catch(() => { signal.throwIfAborted(); return []; });
       for (const p of pages) { const d = byKey.get(urlKey(p.url)); if (d && p.text.length > d.text.length) { d.text = p.text.slice(0, 40000); read++; emit('read', { url: d.url, ok: true }); } }
     }
   };
@@ -383,22 +411,26 @@ export async function gather(question, { plan = async () => [], emit = () => {},
     const top = best.length > 3 ? Math.max(0, ...own.map(share)) : 0, topic = top >= 0.8 ? own.filter((t) => share(t) === top) : [];
     const w = part ? new Map([...weights].map(([t, n]) => [t, n / 4])) : weights; // one part of the report: its own words count most
     for (const t of words(part)) w.set(t, 3);
-    return rank(all.filter((x) => x.d.osint || topic.every((t) => x.has.has(t))).map((x) => x.d), w, { chars, recent });
+    return rank(all.filter((x) => x.d.osint || x.d.later || topic.every((t) => x.has.has(t))).map((x) => x.d), w, { chars, recent, lead: (d) => d.full && d.later === wavesDone, leads: wavesDone > 1 ? 4 : 3 }); // one more when searching again for a missing fact, before that it crowds out good pages
   };
-  const more = async (sources, ms) => {
-    const list = await plan(sources), queries = fresh(list.filter((q) => typeof q === 'string'));
+  const more = async (sources, ms, cheap = false) => {
+    const list = await plan(sources), titles = fresh(list.filter((g) => g?.article).map((g) => g.article.replace(/\s*(?:[-–|]|\(Wikipedia).*$/, (m) => (/wikipedia/i.test(m) ? '' : m)))), queries = fresh(list.filter((q) => typeof q === 'string'));
     const groups = list.filter((g) => g?.ask).map((g) => ({ ask: g.ask, queries: fresh(g.queries) })).filter((g) => g.queries.length);
     if (queries.length) groups.unshift({ ask: question, queries });
-    if (!groups.length && !(sources && frontier.size)) return false;
-    for (const g of groups) for (const q of g.queries) weigh(q, 1);
-    await wave(groups.length ? groups : [], false, ms);
+    if (!groups.length && !titles.length && !(sources && frontier.size)) return false;
+    for (const q of [...titles, ...groups.flatMap((g) => g.queries)]) weigh(q, 1);
+    await wave(groups, false, ms, titles, cheap);
     return true;
   };
 
-  await Promise.all([wave([{ ask: question, queries: [question] }], true, limit), more(null, limit)]);
+  const start = wave([{ ask: question, queries: [question] }], true, limit), planned = more(null, limit, quick);
+  planned.catch(() => {}); // reported below, or by dig
+  await start; if (!quick || !docs.size || ![...docs.values()].some((d) => d.rich)) await planned;
   for (let i = 0; i < rounds && Date.now() - started < 80000; i++) if (!await more(pick(9000), limit)) break;
   signal.throwIfAborted();
-  return { sources: pick(room), pick, terms: [...weights.keys()], found: docs.size, read, thin: [...docs.values()].some((d) => d.rich) ? false : [...paused.values()].some((t) => t > Date.now()) ? 'limit' : 'down' };
+  const result = () => ({ sources: pick(room), pick, dig, stop: () => own.abort(), terms: [...weights.keys()], found: docs.size, read, thin: [...docs.values()].some((d) => d.rich) ? false : [...paused.values()].some((t) => t > Date.now()) ? 'limit' : 'down' });
+  const dig = async (list) => { await planned; plan = async () => list; await more([], 6000); signal.throwIfAborted(); return result(); };
+  return result();
 }
 
 // ---------- answer check ----------
