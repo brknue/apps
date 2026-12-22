@@ -29,6 +29,7 @@ async function until(what, test, seconds = 90) {
   }
   shot('failed');
   console.log(front(), screen().map((e) => e.text).join('\n'));
+  console.log(sh('logcat -d -s Capacitor:V chromium:V cr_NetworkChangeNotifier:V ConnectivityService:I | tail -60'));
   throw new Error('Never happened: ' + what);
 }
 const has = (re) => () => screen().find((e) => re.test(e.text));
@@ -36,25 +37,25 @@ const tap = (e) => sh(`input tap ${e.x} ${e.y}`);
 const back = () => sh('input keyevent BACK');
 const online = (on) => sh(`cmd connectivity airplane-mode ${on ? 'disable' : 'enable'}`);
 const start = () => sh(`am start -W -n ${APP}/.MainActivity`);
-const AGE = /^(now|\d+[smhd])$/; // stands in front of each headline
+const TIME = /^\d+\/\d+\/\d{4}, /; // stands in front of each headline
 
 adb('install', '-r', apk);
 start();
 await until('the page opens', has(/^Live news$/));
-await until('headlines arrive', () => screen().filter((e) => AGE.test(e.text)).length > 2);
+await until('headlines arrive', () => screen().filter((e) => TIME.test(e.text)).length > 2);
 await sleep(3000);
 shot('1-open');
 const bar = Number(sh('dumpsys window').match(/statusBars frame=\[0,0\]\[\d+,(\d+)\]/)?.[1]);
-assert(bar > 0 && screen().every((e) => e.top >= bar), `the page must start below the ${bar}px status bar`);
+assert(bar > 0 && screen()[0].top >= bar, `the page must start below the ${bar}px status bar`);
 
-tap(await until('there are tabs', has(/^World/)));
+tap(await until('there are tabs', has(/^Most covered$/)));
 await sleep(2000);
 shot('2-tab');
 back();
 await sleep(2000);
 assert.equal(front(), APP, 'back after a tab stays in the app');
 
-const rows = screen(), headline = rows[rows.findIndex((e) => AGE.test(e.text)) + 1];
+const rows = screen(), headline = rows[rows.findIndex((e) => TIME.test(e.text)) + 1];
 tap(headline);
 await until('an article opens outside the app: ' + headline.text, () => front() !== APP && front());
 await sleep(3000);

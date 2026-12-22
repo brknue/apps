@@ -16,9 +16,10 @@ button:focus-visible{outline:2px solid #ff9a50;outline-offset:3px}
 <p>The headlines come from the internet. They load by themselves once you’re back online.</p>
 <button type="button">Try again</button>
 <script>
-const load = () => location.replace('LIVE_URL');
+const live = 'LIVE_URL', load = () => location.replace(live);
 document.querySelector('button').onclick = load;
-addEventListener('online', load);
+// ask the site itself: a phone can call itself online before anything is reachable
+setInterval(() => fetch(live, { cache: 'no-store' }).then((r) => r.ok && load(), () => {}), 4000);
 </script>
 </body>
 </html>
