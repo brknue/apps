@@ -5,7 +5,7 @@ function build(files){
     if(!title||!/^\/(?!\/)/.test(path)||entries.some(item=>item[2]===path))throw new Error('Bad or duplicate path '+path);
     entries.push([group,title,path,hint.replace(/\\'/g,"'").slice(0,125)]);
   };
-  for(const [name,path] of Object.entries({Projects:'Claude',Apps:'apps',Learning:'learning',Websites:'websites',Games:'games',Research:'research',DIY:'DIY',OLLM:'OLLM',Crimson:'apps/crimson/renderer',CrbHub:'crbhub'}))add('Sites',name,'/'+path+'/');
+  for(const [name,path] of Object.entries({Projects:'Claude',Apps:'apps',Learning:'learning',Websites:'websites',Games:'games',Research:'research',DIY:'DIY',Extensions:'extensions',OLLM:'OLLM',Crimson:'apps/crimson/renderer',CrbHub:'crbhub'}))add('Sites',name,'/'+path+'/');
   add('Sites','OLLM documentation','/OLLM/docs.html','User guides, installation, models and releases');
   const sections=files['Claude/plain/sections.js'];
   for(const m of files['Claude/plain/projects.js'].matchAll(/^    id: '([^']+)', name: '([^']+)', entry: '[^']+', open: '([^']+)'[^\n]*\n[\s\S]*?^      en: ['"](.+)/gm)){

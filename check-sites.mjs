@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const origin='https://brknue.github.io';
-const pages=['Claude','apps','websites','learning','games','research','DIY','OLLM','crbhub'];
+const pages=['Claude','apps','websites','learning','games','research','DIY','extensions','OLLM','crbhub'];
 const root=name=>join('..',name,['OLLM','crbhub'].includes(name)?'docs':'');
 const checked=new Set();
 function check(href, base='/apps/'){
@@ -37,7 +37,7 @@ for(const [group,title,path] of entries){
 for(const page of [...pages,'apps/secondbrain','apps/news','apps/crimson','apps/arachne','apps/crbhub','OLLM/docs.html','apps/notes','apps/tasks','apps/units','apps/budget','apps/timer','apps/split','apps/cards','apps/calc','apps/typing','apps/passwords']){
   const base='/'+page+(page.endsWith('.html')?'':'/');
   const html=readFileSync(check(base),'utf8');
-  assert(html.includes('/apps/directory.js') && html.includes('href="/DIY/"'),'Missing navigation on '+base);
+  assert(html.includes('/apps/directory.js') && html.includes('href="/DIY/"') && html.includes('href="/extensions/"'),'Missing navigation on '+base);
   for(const [,href] of html.matchAll(/(?:href|src)="(\/[^/"][^"]*)"/g))check(href,base);
 }
 console.log('Verified',urls.size,'entries and',checked.size,'distinct files.');
