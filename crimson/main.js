@@ -10,6 +10,7 @@ const links = require('./src/links');
 const tools = require('./src/tools');
 const update = require('./src/update');
 const ollm = require('./src/ollm');
+const boost = require('./src/boost');
 
 app.enableSandbox();
 app.setAppUserModelId('Crimson');
@@ -78,7 +79,13 @@ app.whenReady().then(() => {
     return true;
   });
   handle('app:launch', (id) => system.launchApp(id, shell));
-  handle('opt:run', (tasks) => system.runOptimizer(tasks, app.getPath('userData')));
+  // Optimize this PC: check, apply the ticked items, undo. Progress lines go to the page as they happen.
+  const userData = app.getPath('userData');
+  const say = (line) => { if (win && !win.isDestroyed()) win.webContents.send('boost:progress', line); };
+  handle('boost:state', () => ({ undo: boost.hasUndo(userData) }));
+  handle('boost:scan', (genres) => boost.scan(genres, userData, net.fetch));
+  handle('boost:apply', (ids) => boost.apply(ids, { userData, fetchFn: net.fetch, downloads: app.getPath('downloads'), shell, clean: (t) => system.runOptimizer(t, userData), say }));
+  handle('boost:undo', () => boost.undo({ userData, say }));
   handle('sys:report', () => system.report(app.getPath('userData')));
   handle('proc:list', () => system.listProcesses());
   handle('proc:end', (pid) => system.endProcess(pid));

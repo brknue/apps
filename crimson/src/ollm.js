@@ -7,8 +7,8 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const crypto = require('crypto');
 const { execFile } = require('child_process');
+const { save } = require('./download');
 
 const API = 'https://api.github.com/repos/brknue/OLLM/releases?per_page=30';
 const ASSET = /^https:\/\/github\.com\/brknue\/OLLM\/releases\/download\/v(\d+\.\d+\.\d+)\/OLLM-Setup-\1\.exe$/;
@@ -79,24 +79,11 @@ async function download(fetchFn, downloadsDir, onProgress) {
   if (!expected) throw new Error('The release has no checksum for ' + found.name);
   const res = await fetchFn(found.url, { headers: { 'User-Agent': 'Crimson' } });
   if (!res.ok || !res.body) throw new Error('Download failed (' + res.status + ')');
-  const total = Number(res.headers.get('content-length')) || found.size;
   const dir = downloadsDir && fs.existsSync(downloadsDir) ? downloadsDir : os.tmpdir();
   const file = path.join(dir, found.name);
-  const part = file + '.part';
-  const hash = crypto.createHash('sha256');
-  const out = fs.createWriteStream(part);
-  let got = 0, last = 0;
-  try {
-    for await (const chunk of res.body) {
-      hash.update(chunk);
-      if (!out.write(chunk)) await new Promise((r) => out.once('drain', r));
-      got += chunk.length;
-      if (Date.now() - last > 250) { last = Date.now(); onProgress({ received: got, total }); }
-    }
-  } finally { await new Promise((r) => out.end(r)); }
-  onProgress({ received: got, total });
-  if (hash.digest('hex') !== expected) { fs.rmSync(part, { force: true }); throw new Error('The download did not match its checksum and was deleted. Try again.'); }
-  fs.renameSync(part, file);
+  const dl = await save(res, file, found.size, onProgress);
+  if (dl.sha256 !== expected) { dl.drop(); throw new Error('The download did not match its checksum and was deleted. Try again.'); }
+  dl.finish();
   downloaded = { version: found.version, file };
   return { version: found.version, file };
 }

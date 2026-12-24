@@ -83,41 +83,96 @@
     if (t.auto) run('run');
   }
 
+  // a line you can tick
+  function tick(label, on, onToggle) {
+    const b = btn(label, 'check' + (on ? ' on' : ''), () => { on = !on; onToggle(on); show(on); });
+    const show = (v) => { on = v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); };
+    show(on);
+    return { el: b, show };
+  }
+
+  // Optimize this PC: pick one or two uses, check, tick the plan, apply. Every setting can be undone.
+  const USES = [
+    ['gaming', 'Gaming', 'frame rate, low delay, newest game driver'],
+    ['work', 'Work', 'office, browser and calls; cool and quiet, no surprise restarts'],
+    ['create', 'Creating', 'video, photo, 3D and streaming; Studio driver'],
+    ['code', 'Coding', 'long paths, file extensions, no surprise restarts'],
+  ];
   function optimizerPanel() {
     const p = panel('Optimize this PC');
-    p.append(el('p', 'dim', 'Clears junk Windows makes by itself. Your files and programs are never touched.'));
-    const tasks = [
-      ['temp', 'Temporary files older than one day', true],
-      ['thumbs', 'Thumbnail cache (Windows rebuilds it)', true],
-      ['dns', 'DNS cache', true],
-      ['recycle', 'Empty the recycle bin (cannot be undone)', false],
-      ['cleanmgr', 'Open Windows Disk Cleanup', false],
-    ];
-    const picked = new Set(tasks.filter((t) => t[2]).map((t) => t[0]));
-    const box = el('div');
-    for (const [id, label] of tasks) {
-      const b = btn(label, 'check' + (picked.has(id) ? ' on' : ''), () => {
-        if (picked.has(id)) picked.delete(id); else picked.add(id);
-        b.classList.toggle('on', picked.has(id));
-        b.setAttribute('aria-pressed', String(picked.has(id)));
+    p.append(el('p', 'dim', 'What is this PC for? Pick one or two. Crimson looks at the hardware, then sets drivers, graphics and Windows up for exactly that.'));
+    let uses = [];
+    const ticks = {};
+    for (const [id, label, note] of USES) {
+      ticks[id] = tick(label, false, (on) => {
+        uses = uses.filter((x) => x !== id);
+        if (on) { if (uses.length === 2) ticks[uses.shift()].show(false); uses.push(id); }  // a third pick replaces the oldest
       });
-      b.setAttribute('aria-pressed', String(picked.has(id)));
-      box.append(b);
+      ticks[id].el.append(el('span', 'note', note));
+      p.append(ticks[id].el);
     }
-    p.append(box);
     if (needsDesktop(p)) return;
-    const out = el('div', 'out');
-    const run = btn('Run', 'act', async () => {
-      if (!picked.size) { out.textContent = 'Pick at least one.'; return; }
-      run.disabled = true; out.textContent = 'Working…';
+    const body = el('div'), out = el('div', 'out');
+    out.setAttribute('role', 'status');
+    const check = btn('Check this PC', 'act', scan);
+    const undo = btn('Undo my last optimization', 'act', () => work(() => api.boost.undo(), 'Every setting is back to how it was. Drivers and cleaned files stay.'));
+    undo.hidden = true;
+    const bar = el('div', 'bar'); bar.append(check, undo);
+    p.append(bar, body, out);
+    api.boost.state().then((s) => { undo.hidden = !s.undo; }).catch(showError);
+
+    async function scan() {
+      if (!uses.length) { out.textContent = 'Pick at least one.'; return; }
+      check.disabled = undo.disabled = true; body.replaceChildren();
+      out.textContent = 'Looking at the hardware, the settings and the newest drivers… (up to a minute)';
+      try { plan(await api.boost.scan(uses)); out.textContent = ''; } catch (e) { out.textContent = cleanErr(e); }
+      check.disabled = undo.disabled = false;
+    }
+
+    function plan(r) {
+      const s = r.specs, x = s.screens[0];
+      undo.hidden = !r.undo;
+      body.append(el('p', null, [s.cpu, ...s.gpus.map((g) => g.name + (g.vram ? ' ' + g.vram + ' GB' : '')), s.ram + ' GB memory', s.diskType,
+        x && x.w + ' × ' + x.h + ' at ' + x.hz + ' Hz', s.os, s.laptop ? 'laptop' : 'desktop'].filter(Boolean).join('  ·  ')));
+      const picked = new Set();
+      let group = null;
+      for (const i of r.items.filter((y) => !y.done)) {
+        if (i.group !== group) { group = i.group; body.append(el('p', 'head', group)); }
+        if (i.on) picked.add(i.id);
+        const t = tick(i.label + (i.admin ? '  (admin)' : ''), i.on, (on) => { if (on) picked.add(i.id); else picked.delete(i.id); });
+        if (i.why) t.el.append(el('span', 'note', i.why));
+        body.append(t.el);
+      }
+      const done = r.items.filter((y) => y.done).map((y) => y.label);
+      if (done.length) body.append(el('p', 'head', 'Already right'), el('p', 'dim', done.join('  ·  ')));
+      if (r.tips.length) body.append(el('p', 'head', 'Only you can do this'), ...r.tips.map((t) => el('p', null, t)));
+      const go = btn('Optimize', 'act', () => {
+        if (!picked.size) { out.textContent = 'Tick at least one.'; return; }
+        body.replaceChildren();
+        work(() => api.boost.apply([...picked]), 'Done. Restart the PC to finish.');
+      });
+      const b2 = el('div', 'bar'); b2.append(go); body.append(b2);
+    }
+
+    async function work(fn, end) {
+      check.disabled = undo.disabled = true; body.replaceChildren();
+      const lines = []; let load = '';
+      const draw = () => { out.textContent = lines.concat(load || []).join('\n'); };
+      const off = api.boost.onProgress((l) => {
+        if (typeof l === 'string') { lines.push(l); load = ''; }
+        else load = 'Downloading the graphics driver… ' + fmtSize(l.received) + (l.total ? ' of ' + fmtSize(l.total) + ' (' + Math.floor((l.received / l.total) * 100) + ' %)' : '');
+        draw();
+      });
+      out.textContent = 'Working…';
       try {
-        const lines = await api.optimizer.run([...picked]);
-        out.textContent = lines.join('\n') || 'Done.';
-      } catch (e) { out.textContent = ''; showError(e); }
-      run.disabled = false;
-    });
-    const bar = el('div', 'bar'); bar.append(run);
-    p.append(bar, out);
+        const r = await fn();
+        undo.hidden = !r.undo;
+        const bad = lines.filter((l) => /^(FAIL|SKIP)/.test(l)).length;
+        lines.push('', bad ? 'Finished, but ' + bad + ' of these did not work (see above). The rest is done.' : end);
+      } catch (e) { lines.push(cleanErr(e)); }
+      off(); load = ''; draw();
+      check.disabled = undo.disabled = false;
+    }
   }
 
   function usbPanel() {
@@ -315,7 +370,7 @@
   // ---------- sub menus ----------
   // Entries with a group get a small heading whenever the group changes.
   const BUILT_IN = [
-    { group: 'Clean', label: 'Optimize this PC', note: 'temp files, caches, recycle bin', open: optimizerPanel },
+    { group: 'Clean', label: 'Optimize this PC', note: 'for gaming, work, creating or coding: drivers, graphics, Windows', open: optimizerPanel },
     { group: 'Clean', label: 'Optimizer on USB stick', note: 'pick a stick, put it on there', open: usbPanel },
     { group: 'Check', label: 'PC report', note: 'Windows, disks, startup apps', open: reportPanel },
     { group: 'Check', label: 'Running processes', note: 'see and end what uses memory', open: processPanel },

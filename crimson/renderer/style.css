@@ -95,6 +95,8 @@ button:focus-visible { text-shadow: 0 0 14px rgba(255, 150, 60, .9); }
 .panel .check { display: block; color: #ddd; }
 .panel .check::before { content: '\25CB'; display: inline-block; width: 1.4em; color: #777; }
 .panel .check.on::before { content: '\25CF'; color: #ff9a50; }
+.panel .check .note { margin-left: 1.95em; }
+.panel .head { color: #ff9a50; font-size: .72em; letter-spacing: .18em; text-transform: uppercase; margin: 1.4em 0 .4em; }
 .panel .bar { display: flex; flex-wrap: wrap; gap: .6em 1.4em; margin: .9em 0; }
 .panel .out { white-space: pre-wrap; font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", monospace; font-size: .9em; color: #cfcfcf; }
 

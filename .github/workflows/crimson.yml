@@ -34,6 +34,20 @@ jobs:
           if ($errs) { $errs; exit 1 }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f -Task report
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f -Task dns
+      - name: Optimize this PC - plans, and AMD through a stand-in built from AMD's own headers
+        shell: pwsh
+        run: |
+          git init -q adlx
+          git -C adlx fetch -q --depth 1 --filter=blob:none https://github.com/GPUOpen-LibrariesAndSDKs/ADLX.git 58f816d5e2d362cdd8ab6962bda0d16d0705d79f
+          git -C adlx -c advice.detachedHead=false checkout -q FETCH_HEAD -- SDK/Include
+          New-Item -ItemType Directory fake | Out-Null
+          gcc -shared -O1 -o fake/amdadlx64.dll test/fake-adlx.c -I adlx/SDK/Include
+          if ($LASTEXITCODE) { exit 1 }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/boost.ps1 -Adlx "$PWD/fake"
+      - name: Optimize this PC - apply and undo for real, as admin
+        run: node test/boost-live.js --admin
+      - name: Graphics drivers really download and are signed (NVIDIA's 1 GB for releases and by hand)
+        run: npx electron test/drivers.js ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) && '--nvidia' || '' }}
       - run: npm run package
       - name: Zip
         shell: pwsh
@@ -60,7 +74,9 @@ jobs:
         with:
           name: Crimson ${{ github.ref_name }}
           body: |
-            **Crimson** — an eye made of letters that follows your mouse; click the iris for the menu (PC optimizer, optimizer onto a USB stick, processes, PC report, apps, research, homepages).
+            **Crimson** — an eye made of letters that follows your mouse; click the iris for the menu (PC optimizer, processes, PC report, apps, research, homepages).
+
+            **Optimize this PC:** pick one or two of Gaming, Work, Creating and Coding. Crimson reads your hardware and settings, shows a plan, gets missing drivers and the newest NVIDIA or AMD driver, and sets the graphics card and Windows up for it. Every setting can be undone.
 
             **Windows:** unzip `Crimson-Windows-*.zip` anywhere and start `Crimson.exe`, or use the PowerShell one-liner on https://brknue.github.io/apps/crimson/ to install it with a desktop shortcut. Windows may show a SmartScreen warning because the app is not code-signed: *More info → Run anyway*.
           files: art/*.zip

@@ -99,4 +99,59 @@ assert.strictEqual(ol.sumFor(h + '  OLLM-Setup-0.2.0.exe\n' + 'b'.repeat(64) + '
 ok(ol.sumFor('garbage', 'OLLM-Setup-0.2.0.exe') === null, 'missing checksum');
 ok(links.isAllowed('https://brknue.github.io/OLLM/'), 'OLLM site link allowed');
 
-console.log('ok', n, 'checks');
+// Optimize this PC: only known uses and only items of the last plan get through.
+const boost = require('../src/boost')._test;
+assert.deepStrictEqual(boost.validGenres(['work', 'gaming', 'x']), ['gaming', 'work']); n++;
+for (const bad of [[], ['x'], ['gaming', 'work', 'code'], 'gaming', null, ["gaming'; calc"]]) { assert.throws(() => boost.validGenres(bad)); n++; }
+assert.throws(() => boost.validItems(['power'])); n++;  // no check yet
+boost.setLast({ genres: ['work'], driver: null, items: new Map([['power', { id: 'power', done: false }], ['trim', { id: 'trim', done: true }]]) });
+assert.deepStrictEqual(boost.validItems(['power', 'trim', "x'; calc"]).map((i) => i.id), ['power']); n++;
+assert.throws(() => boost.validItems(['trim'])); n++;
+boost.setLast(null);
+assert.deepStrictEqual(boost.CLEAN.map((c) => c.id).sort(), _test.validTasks(boost.CLEAN.map((c) => c.id)).sort(), 'the cleaner knows every tick'); n++;
+ok(!boost.CLEAN.some((c) => c.id === 'recycle' && c.on), 'the recycle bin is never ticked for you');
+const uses = /const USES = \[([\s\S]*?)\n  \];/.exec(fs.readFileSync(path.join(__dirname, '../renderer/menu.js'), 'utf8'))[1];
+assert.deepStrictEqual([...uses.matchAll(/\['(\w+)'/g)].map((x) => x[1]), boost.GENRES, 'the menu offers the uses the app knows'); n++;
+const bs = fs.readFileSync(path.join(__dirname, '../optimizer/CRB-Boost.ps1'), 'utf8');
+ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(bs), 'CRB-Boost.ps1 is plain ASCII');
+ok(!/Remove-Item[^\n]*-Recurse|Format-Volume|Clear-Disk|bcdedit|vssadmin/i.test(bs), 'CRB-Boost.ps1 deletes nothing');
+ok(!/MpPreference|DisableAntiSpyware|EnableLUA|netsh|NetFirewall|DeviceGuard|HypervisorEnforced|wuauserv/i.test(bs), 'CRB-Boost.ps1 leaves security and updates on');
+
+// Graphics drivers: the right card, only the maker's own server, only the maker's signature.
+const gd = require('../src/gpudriver');
+const { nvidiaVersion, findCard, NV_URL, AMD_URL, SIGNER } = gd._test;
+ok(nvidiaVersion('32.0.16.1742') === '617.42' && nvidiaVersion('31.0.15.3699') === '536.99' && nvidiaVersion('') === null, 'NVIDIA version');
+ok(gd.newer('621.47', '617.42') && gd.newer('26.12.1', '26.9.2') && !gd.newer('617.42', '617.42') && !gd.newer('26.9.2', '26.12.1'), 'driver order');
+const card = (parent, name, id) => `<LookupValue ParentID="${parent}">\r\n<Name>${name}</Name>\r\n<Value>${id}</Value></LookupValue>`;
+const serie = (name, id) => `<LookupValue><Name>${name}</Name><Value>${id}</Value></LookupValue>`;
+const cards = card(1, 'GeForce GTX 1060', 10) + card(2, 'GeForce GTX 1060', 20) + card(3, 'GeForce RTX 4070 Laptop GPU', 30) + card(1, 'NVIDIA GeForce RTX 5060', 40) + card(1, 'GeForce RTX 5060 Ti', 50);
+const series = serie('GeForce 10 Series', 1) + serie('GeForce 10 Series (Notebooks)', 2) + serie('GeForce RTX 40 Series (Notebooks)', 3);
+const id = (name, laptop) => (findCard(cards, series, name, laptop) || {}).id;
+ok(id('NVIDIA GeForce GTX 1060', false) === '10' && id('NVIDIA GeForce GTX 1060', true) === '20', 'desktop and laptop card');
+ok(id('NVIDIA GeForce RTX 4070 Laptop GPU', false) === '30' && id('NVIDIA GeForce RTX 5060', false) === '40', 'card by its full name');
+ok(id('NVIDIA GeForce RTX 9999', false) === undefined, 'unknown card: no driver instead of a wrong one');
+ok(NV_URL.test('https://us.download.nvidia.com/Windows/621.47/621.47-desktop-win10-win11-64bit-international-dch-whql.exe'), 'NVIDIA link');
+for (const u of ['https://us.download.nvidia.com.evil.example/Windows/621.47/621.47-desktop-x.exe', 'http://us.download.nvidia.com/Windows/621.47/621.47-desktop-x.exe', 'https://us.download.nvidia.com/Windows/621.47/..\\..\\621.47-desktop-x.exe']) ok(!NV_URL.test(u), 'not NVIDIA: ' + u);
+ok(AMD_URL.exec('<a href="https://drivers.amd.com/drivers/installer/26.20/whql/amd-software-adrenalin-edition-26.12.1-minimalsetup-261214_web.exe">')[2] === '26.12.1', 'AMD link');
+ok(!AMD_URL.test('https://drivers.amd.com.evil.example/drivers/installer/26.20/whql/amd-software-adrenalin-edition-26.12.1-minimalsetup-261214_web.exe'), 'not AMD');
+ok(SIGNER.nvidia.test('CN=NVIDIA Corporation, O=NVIDIA Corporation') && SIGNER.amd.test('CN="Advanced Micro Devices, Inc.", O=x'), 'signers');
+ok(!SIGNER.nvidia.test('CN=Evil, O=NVIDIA Corporation') && !SIGNER.amd.test(''), 'not the signers');
+
+// Downloads: whole file or nothing.
+(async () => {
+  const { save } = require('../src/download');
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'crimson-dl-')), file = path.join(dir, 'a.exe');
+  const res = (len) => ({ headers: new Map([['content-length', len]]), body: (async function* () { yield Buffer.from('ab'); yield Buffer.from('c'); })() });
+  const d = await save(res('3'), file, 0, () => {});
+  ok(d.sha256 === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' && !fs.existsSync(file), 'hash first, name later');
+  ok(d.finish() === file && fs.readFileSync(file, 'utf8') === 'abc', 'finished file');
+  await assert.rejects(save(res('9'), file + '2', 0, () => {}), /stopped early/); n++;
+  ok(fs.readdirSync(dir).length === 1, 'a broken download leaves nothing behind');
+  let warned = null; process.on('warning', (w) => { warned = w; });
+  const big = { headers: new Map(), body: (async function* () { for (let i = 0; i < 60; i++) yield Buffer.alloc(200000); })() };
+  (await save(big, file + '3', 0, () => {})).drop();
+  await new Promise((r) => setTimeout(r, 20));
+  ok(!warned, 'a slow disk does not pile up listeners: ' + warned);
+  fs.rmSync(dir, { recursive: true });
+  console.log('ok', n, 'checks');
+})().catch((e) => { console.error(e); process.exit(1); });
