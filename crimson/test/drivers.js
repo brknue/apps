@@ -27,7 +27,7 @@ async function check(what, specs, uses, want, load) {
   try {
     const f = await gpu.download(net.fetch, d, dir, () => {});
     console.log('ok     ' + what + ': ' + Math.round(fs.statSync(f).size / 1e6) + ' MB, signed by ' + (await gpu._test.signer(f)).split(',')[0]);
-  } catch (e) { if (/signed/.test(e.message)) { bad++; console.log('FAIL   ' + what + ': ' + e.message); } else outside(what, e); }
+  } catch (e) { if (/sign/.test(e.message)) { bad++; console.log('FAIL   ' + what + ': ' + e.message); } else outside(what, e); }
 }
 
 app.whenReady().then(async () => {

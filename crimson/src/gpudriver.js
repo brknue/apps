@@ -65,9 +65,12 @@ async function find(fetchFn, specs, genres) {
 }
 
 function signer(file) {
-  const cmd = "$s = Get-AuthenticodeSignature -LiteralPath $env:CRB_FILE; if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject }";
-  return new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd],
-    { windowsHide: true, timeout: 120000, env: { ...process.env, CRB_FILE: file } }, (err, out) => resolve(err ? '' : String(out).trim())));
+  // started from PowerShell 7, its module path keeps Windows PowerShell from loading the signature check
+  const env = { ...process.env, CRB_FILE: file };
+  delete env.PSModulePath;
+  const cmd = "$ErrorActionPreference = 'Stop'; $s = Get-AuthenticodeSignature -LiteralPath $env:CRB_FILE; if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject }";
+  return new Promise((resolve, reject) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { windowsHide: true, timeout: 120000, env },
+    (err, out, stderr) => (err ? reject(new Error('Windows could not check the signature, so the download was deleted: ' + String(stderr || err.message).trim().split(/\r?\n/)[0])) : resolve(String(out).trim()))));
 }
 
 async function download(fetchFn, d, dir, onProgress) {
@@ -78,7 +81,9 @@ async function download(fetchFn, d, dir, onProgress) {
   if (!res.ok || !res.body || /text\/html/i.test(res.headers.get('content-type') || '')) throw new Error('Download failed (' + res.status + ')');
   const dl = await save(res, path.join(dir, d.file), 0, onProgress);
   const file = dl.finish(); // Windows only checks signatures on files that end in .exe
-  if (!SIGNER[d.vendor].test(await signer(file))) { fs.rmSync(file, { force: true }); throw new Error('The download was not signed by its maker and was deleted'); }
+  try {
+    if (!SIGNER[d.vendor].test(await signer(file))) throw new Error('The download was not signed by its maker and was deleted');
+  } catch (e) { fs.rmSync(file, { force: true }); throw e; }
   return file;
 }
 
