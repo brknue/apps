@@ -38,15 +38,17 @@ jobs:
         shell: pwsh
         run: |
           git init -q adlx
-          git -C adlx fetch -q --depth 1 --filter=blob:none https://github.com/GPUOpen-LibrariesAndSDKs/ADLX.git 58f816d5e2d362cdd8ab6962bda0d16d0705d79f
-          git -C adlx -c advice.detachedHead=false checkout -q FETCH_HEAD -- SDK/Include
+          git -C adlx fetch -q --depth 1 https://github.com/GPUOpen-LibrariesAndSDKs/ADLX.git 58f816d5e2d362cdd8ab6962bda0d16d0705d79f
+          git -C adlx checkout -q FETCH_HEAD -- SDK/Include
           New-Item -ItemType Directory fake | Out-Null
           gcc -shared -O1 -o fake/amdadlx64.dll test/fake-adlx.c -I adlx/SDK/Include
           if ($LASTEXITCODE) { exit 1 }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/boost.ps1 -Adlx "$PWD/fake"
       - name: Optimize this PC - apply and undo for real, as admin
+        if: ${{ !cancelled() }}
         run: node test/boost-live.js --admin
       - name: Graphics drivers really download and are signed (NVIDIA's 1 GB for releases and by hand)
+        if: ${{ !cancelled() }}
         run: npx electron test/drivers.js ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) && '--nvidia' || '' }}
       - run: npm run package
       - name: Zip
