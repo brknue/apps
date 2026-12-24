@@ -209,7 +209,8 @@ public static class CrbNative {
     var free = new List<IntPtr>(); var o = new StringBuilder();
     try {
       IntPtr list, d3; AmOk(Am<AmOut>(sys, screens ? 3 : 7)(sys, out d3)); free.Add(d3); IntPtr from = screens ? d3 : sys; AmOk(Am<AmOut>(from, screens ? 4 : 1)(from, out list)); free.Add(list);
-      uint n = Am<AmNum>(list, 3)(list); if (want != null && want.Length != n) throw new Exception("other AMD cards or screens than before");
+      uint n = Am<AmNum>(list, 3)(list); if (string.IsNullOrEmpty(want)) want = null;  // PowerShell turns $null into ""
+      if (want != null && want.Length != n) throw new Exception("other AMD cards or screens than before");
       for (uint i = 0; i < n; i++) {
         IntPtr gpu, f; AmOk(Am<AmAt>(list, 11)(list, i, out gpu)); free.Add(gpu); byte b;
         if (Am<AmFeature>(d3, feature)(d3, gpu, out f) != 0 || f == IntPtr.Zero) { o.Append('-'); continue; } free.Add(f);
@@ -295,7 +296,8 @@ function Get-Specs {
     @{ name = $_.Name; vendor = $vendor; driver = $_.DriverVersion; vram = $vram[$_.Name]; radeon = $(if ($vendor -eq 'amd') { $radeon } else { $null }) } })
   $screens = @(Get-Screens)
   # a battery alone does not make a laptop: many desktops have one behind the wall socket (UPS)
-  $laptop = (Get-CimInstance Win32_ComputerSystem).PCSystemType -eq 2 -or [bool](@(Get-CimInstance Win32_SystemEnclosure).ChassisTypes | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 })
+  $pc = Get-CimInstance Win32_ComputerSystem
+  $laptop = $pc.PCSystemType -eq 2 -or [bool](@(Get-CimInstance Win32_SystemEnclosure).ChassisTypes | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 })
   $letter = $env:SystemDrive.TrimEnd(':')
   $vol = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"
   $disk = try { Get-Partition -DriveLetter $letter | Get-Disk | Get-PhysicalDisk } catch { $null }
@@ -311,7 +313,7 @@ function Get-Specs {
     gpus = $gpus; screens = $screens; laptop = $laptop; arm = ($cpu.Architecture -eq 12); bar = $bar; blocked = @(Get-Blockers)
     hags = $(if ($screens.Count) { [CrbNative]::Scheduling($screens[0].dev) } else { -1 })
     diskType = [string]$disk.MediaType; diskOk = (-not $disk -or $disk.HealthStatus -eq 'Healthy'); freePct = [math]::Round(100 * $vol.FreeSpace / $vol.Size); freeGb = [math]::Round($vol.FreeSpace / 1GB)
-    pagefile = [bool](Get-CimInstance Win32_PageFileUsage)
+    pagefile = ($pc.AutomaticManagedPagefile -or [bool](Get-CimInstance Win32_PageFileUsage))  # the second one only changes after a restart
   }
 }
 
@@ -678,6 +680,7 @@ function Invoke-Apply($ids, $genres) {
   if (-not ($ids | Where-Object { $Old.Contains($_) })) { return }
   # Windows, a driver or a company policy can quietly refuse a value, so look again
   foreach ($i in (Get-Plan (Get-Specs) $genres)) {  # without the brackets PowerShell sees one single item
+    if ($i.id -like 'screen-*') { continue }  # looked at when it was tried; a faster rate it had to skip is still in the plan
     if ($i.done -or $ids -notcontains $i.id -or -not $Old.Contains($i.id)) { continue }
     try { [void](Undo-One $i.id $Old[$i.id]); Remove-Old $i.id; Say "FAIL  $($i.label): it did not take hold and was put back" } catch { Say "FAIL  $($i.label): it did not take hold. Use Undo" }
   }

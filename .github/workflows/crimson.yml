@@ -66,6 +66,7 @@ jobs:
   # GitHub's usual Windows machine is a Server, which has no System Restore. This one is Windows 11.
   windows11:
     runs-on: windows-11-arm
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: crimson
@@ -78,7 +79,7 @@ jobs:
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/boost.ps1
       - name: Restore point, apply and undo for real, as admin
         if: ${{ !cancelled() }}
-        run: node test/boost-live.js --admin
+        run: node test/boost-live.js --admin --skip=sysfiles  # its system files really are damaged; the repair takes half an hour
 
   release:
     needs: [windows, windows11]

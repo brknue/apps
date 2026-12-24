@@ -99,6 +99,12 @@ try {
   $o = @(Invoke-Apply @('t1') @('work')); Ok ("$o" -match 'did not take hold and was put back' -and (Read-T a) -eq 5 -and -not (Test-Path $State)) "a quietly refused setting goes back ($o)"
   ${function:Write-Reg} = $realWrite; ${function:Get-Plan} = $realPlan
 
+  # 165 Hz costs colour detail, so 144 it is: that must not count as "did not take hold"
+  $realScreens = ${function:Get-Screens}; $realSet = ${function:Set-Screen}
+  function Get-Screens { TV @{ hz = 144 } }; function Set-Screen($x) { Save-Old $x.key @{ w = 2560; h = 1440; hz = 60 }; 'TV: 144 Hz' }
+  $o = @(Invoke-Apply @('screen-x') @('monitor')); Ok ("$o" -eq 'OK    TV: 144 Hz' -and $Old.Contains('screen-x')) "a slower rate you said yes to stays ($o)"
+  ${function:Get-Screens} = $realScreens; ${function:Set-Screen} = $realSet; Remove-Old 'screen-x'
+
   # drivers: never without a restore point, and a bad one stops the rest
   $script:Installed = @(); $script:Dead = @()
   function Find-Drivers { @{ session = $null; updates = @(foreach ($n in 'good', 'bad', 'never') { @{ kind = 'missing'; title = $n; update = $n } }; @{ kind = 'newer'; title = 'other'; update = 'other' }) } }
@@ -122,7 +128,10 @@ if ($Screen) {
     $o = @(Invoke-Apply @($real.key) @('monitor')); Ok ($script:Seen -eq $was -and (Now) -eq $low -and "$o" -match 'SKIP.*nobody said yes' -and -not (Test-Path $State)) "no answer: goes back ($o)"
     function Ask-Screen { $true }
     function Test-LessColor { $true }; $o = @(Invoke-Apply @($real.key) @('monitor')); Ok ((Now) -eq $low -and "$o" -match 'SKIP.*less colour detail') "less colour: goes back ($o)"
-    function Test-LessColor { $false }; $o = @(Invoke-Apply @($real.key) @('monitor')); Ok ((Now) -eq $was -and "$o" -match '^OK') "yes: stays ($o)"
+    # a faster mode that does not work here stays in the plan for ever; the one you said yes to must survive that
+    function Test-LessColor { $false }; $realTarget = ${function:Get-ScreenTarget}; function Get-ScreenTarget { @{ w = $real.w; h = $real.h; rates = @(999, $real.hz) } }
+    $o = @(Invoke-Apply @($real.key) @('monitor')); Ok ((Now) -eq $was -and "$o" -match '^OK' -and "$o" -notmatch 'FAIL') "yes: stays ($o)"
+    ${function:Get-ScreenTarget} = $realTarget
     $o = @(Invoke-Undo); Ok ((Now) -eq $low) "undo ($o)"
   } finally { [void][CrbNative]::SetMode($real.dev, $real.w, $real.h, $real.hz, $true); Remove-Item $State, "$State.bak" -Force -ErrorAction SilentlyContinue }
 }

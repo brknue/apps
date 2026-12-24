@@ -3,6 +3,7 @@
 // code as the app, and compares every value before and after. Windows only.
 //   node test/boost-live.js          this user's settings
 //   node test/boost-live.js --admin  the PC-wide ones too (GitHub's Windows machine; elsewhere Windows asks)
+//   --skip=sysfiles                  leave one out
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -41,7 +42,8 @@ const ps = (script) => JSON.parse(execFileSync('powershell.exe', ['-NoProfile', 
 const snap = () => ps(SNAP);
 const changed = (a, b) => Object.keys(a).filter((k) => a[k] !== b[k]);
 // never in a test: drivers, cleaning, and the question about the screen
-const SKIP = new Set(['gpudriver', 'windrivers', 'windrivers-new', 'temp', 'thumbs', 'recycle', 'cleanmgr', ...(ADMIN ? [] : ['dns'])]);
+const SKIP = new Set(['gpudriver', 'windrivers', 'windrivers-new', 'temp', 'thumbs', 'recycle', 'cleanmgr', ...(ADMIN ? [] : ['dns']),
+  ...process.argv.filter((a) => a.startsWith('--skip=')).map((a) => a.slice(7))]);
 
 (async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'crimson-live-'));
