@@ -81,6 +81,25 @@ $map = Get-DriverMap; Ok ($map.Count -gt 50 -and @($map.Values | Where-Object { 
 Ok ((Get-WindowedValue '') -eq 'SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;') 'windowed games, empty'
 Ok ((Get-WindowedValue 'AutoHDREnable=1;VRROptimizeEnable=0;') -eq 'AutoHDREnable=1;SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;') 'windowed games keep Auto HDR'
 
+# ---------- odd PCs: any question can go unanswered or come back empty, the check still gives a plan ----------
+Ok ((Get-Gb ([byte[]](0, 0, 0, 0, 2, 0, 0, 0))) -eq 8 -and (Get-Gb ([int64]8GB)) -eq 8 -and (Get-Gb ([byte[]](0, 0, 0, 64))) -eq 1 -and (Get-Gb ([byte[]](1))) -eq 0) 'graphics memory as raw bytes'
+$asked = @{}; $broken = ''; $how = ''
+function Get-CimInstance([string]$ClassName, [string]$Filter) {
+  if ($broken -in $ClassName, 'all') { if ($how -eq 'throws') { throw 'Invalid class' } else { return } }
+  $k = "$ClassName|$Filter"; if (-not $asked.ContainsKey($k)) { $a = @{ ClassName = $ClassName }; if ($Filter) { $a.Filter = $Filter }; $asked[$k] = @(CimCmdlets\Get-CimInstance @a) }; $asked[$k]
+}
+[void](Get-Specs); Ok (-not $Unread.Count) "everything can be read here ($Unread)"
+foreach ($c in @($asked.Keys | ForEach-Object { ($_ -split '\|')[0] } | Sort-Object -Unique) + 'all') {
+  foreach ($h in 'throws', 'is empty') {
+    $broken = $c; $how = $h; $s = Get-Specs; $p = Get-Plan $s @('gaming', 'code', 'monitor'); [void]@(Get-Tips $s @('gaming', 'monitor')); [void](Out-Json @{ s = $s; p = $p })
+    Ok ($p.Count -gt 4 -and ($h -ne 'throws' -or $Unread.Count)) "$c $h"
+  }
+}
+Ok ($s.laptop -and (Get-PowerTarget $s @('gaming'))[0] -eq $BALANCED) 'unknown PC: the careful choice'
+Remove-Item function:Get-CimInstance; $broken = ''
+$realNative = ${function:Get-Screens}; function Get-Screens { throw 'no screen' }; $s = Get-Specs; Ok ((Get-Plan $s @('gaming')).Count -gt 4 -and "$Unread" -match 'no screen') 'screens cannot be read'; ${function:Get-Screens} = $realNative
+Ok ((Out-Json @{ a = 'M' + [char]0xFC + 'ller' }) -eq '{"a":"M\u00fcller"}') 'umlauts survive any code page'
+
 # ---------- nothing breaks: a pretend setting that Windows refuses, a half-finished one, a damaged undo file, a bad driver ----------
 $State = Join-Path ([IO.Path]::GetTempPath()) ('boost-' + [guid]::NewGuid() + '.json'); $T = 'HKCU:\Software\CrimsonTest'
 New-Item $T -Force | Out-Null; New-ItemProperty $T -Name a -Value 5 -PropertyType DWord -Force | Out-Null

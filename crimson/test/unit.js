@@ -119,6 +119,10 @@ ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(bs), 'CRB-Boost.ps1 is plain ASCII');
 ok(!/Remove-Item[^\n]*-Recurse|Format-Volume|Clear-Disk|bcdedit|vssadmin/i.test(bs), 'CRB-Boost.ps1 deletes nothing');
 ok(!/MpPreference|DisableAntiSpyware|EnableLUA|netsh|NetFirewall|DeviceGuard|HypervisorEnforced|wuauserv/i.test(bs), 'CRB-Boost.ps1 leaves security and updates on');
 
+// Errors are for people: no XML, no encoded script
+ok(boost.reason({ code: 1 }, '#< CLIXML\r\n<Objs><S S="Error">Zugriff &lt;verweigert&gt;_x000D__x000A_</S><S S="Error">At line:1_x000D__x000A_</S></Objs>') === 'Zugriff <verweigert>', 'readable error');
+for (const e of [{ code: 1 }, { code: 5 }, { killed: true }, { code: 'ENOENT' }]) ok(!/CLIXML|EncodedCommand/.test(boost.reason({ ...e, message: 'Command failed: -EncodedCommand JAB' }, '#< CLIXML\r\n<Objs></Objs>')), 'no gibberish');
+
 // Did the PC get worse? Only new broken parts and more crashes than before count.
 const v = (since, before, broken, was) => boost.verdict({ at: 'x', restore: true, broken: was }, { since, before, broken });
 ok(!v(0, 0, [], []).worse && !v(2, 3, ['Old printer'], ['Old printer']).worse && !v(0, 0, ['Old printer'], null).worse, 'not worse');

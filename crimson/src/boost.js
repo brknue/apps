@@ -62,9 +62,24 @@ function powershell(script, timeout) {
   return new Promise((resolve, reject) => execFile('powershell.exe',
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encode(script)],
     { windowsHide: true, timeout, env, maxBuffer: 8 * 1024 * 1024 },
-    (err, out, stderr) => (err ? reject(Object.assign(new Error(String(stderr || err.message).trim().split(/\r?\n/)[0] || 'Failed'), { code: err.code })) : resolve(String(out)))));
+    (err, out, stderr) => (err ? reject(Object.assign(new Error(reason(err, String(stderr))), { code: err.code })) : resolve(String(out)))));
 }
-const readJson = async (script, timeout) => JSON.parse(await powershell(script, timeout));
+// PowerShell wraps its errors in XML, and Node's own message holds the whole encoded script. People get one plain sentence.
+function reason(err, stderr) {
+  const xml = stderr.includes('#< CLIXML');
+  const text = xml ? [...stderr.matchAll(/<S S="Error">([\s\S]*?)<\/S>/g)].map((m) => m[1]).join('')
+    .replace(/_x([0-9A-F]{4})_/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&') : stderr;
+  const line = text.split(/\r?\n/).map((l) => l.trim()).find(Boolean);
+  if (line) return line;
+  if (err.killed) return 'Windows took too long to answer. Try again.';
+  if (err.code === 5) return 'Another program changed Crimson\'s script, so it was not started. Check your antivirus.';
+  if (err.code === 'ENOENT') return 'Windows PowerShell was not found on this PC.';
+  return 'Windows PowerShell stopped without a reason (' + err.code + '). An antivirus can cause this.';
+}
+async function readJson(script, timeout) {
+  const out = await powershell(script, timeout);
+  try { return JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { throw new Error('Windows PowerShell gave no usable answer. Try again.'); }
+}
 
 async function scan(genres, userData, fetchFn) {
   genres = validGenres(genres);
@@ -76,7 +91,7 @@ async function scan(genres, userData, fetchFn) {
     readJson(run('scan'), 120000).then(async (r) => ({ ...r, driver: full ? await gpu.find(fetchFn, r.specs, genres).catch(() => 'error') : null })),
     !full ? { updates: [], broken: null } : readJson(run('drivers'), 240000).catch(() => ({ updates: [], broken: null, error: 'Windows Update did not answer' })),
   ]);
-  const items = [], tips = [...pc.tips], free = !pc.specs.blocked.length;
+  const items = [], tips = [...pc.tips, ...(pc.unread || []).map((u) => 'Could not be read here, so it was left out: ' + u)], free = !pc.specs.blocked.length;
   const d = pc.driver && pc.driver !== 'error' ? pc.driver : null;
   if (d) {
     const old = !d.current || gpu.newer(d.latest, d.current), days = Math.max(0, Math.floor((Date.now() - d.released) / DAY));
@@ -188,4 +203,4 @@ function undo({ userData, say }) {
   });
 }
 
-module.exports = { scan, apply, undo, hasUndo, health, isBusy: () => busy, _test: { powershell, validGenres, validItems, verdict, command, GENRES, GROUPS, CLEAN, setLast: (l) => { last = l; }, readLast } };
+module.exports = { scan, apply, undo, hasUndo, health, isBusy: () => busy, _test: { reason, powershell, validGenres, validItems, verdict, command, GENRES, GROUPS, CLEAN, setLast: (l) => { last = l; }, readLast } };

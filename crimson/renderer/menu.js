@@ -140,7 +140,7 @@
       if (!uses.length) { out.textContent = 'Pick at least one.'; return; }
       check.disabled = undo.disabled = true; body.replaceChildren();
       out.textContent = 'Looking at the hardware, the settings and the newest drivers… (up to a minute)';
-      try { plan(await api.boost.scan(uses)); out.textContent = ''; } catch (e) { out.textContent = cleanErr(e); }
+      try { plan(await api.boost.scan(uses)); out.textContent = ''; } catch (e) { out.textContent = 'The check stopped, nothing was changed. Reason: ' + cleanErr(e); }
       check.disabled = undo.disabled = false;
     }
 

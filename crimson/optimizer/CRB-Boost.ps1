@@ -281,39 +281,45 @@ function Set-Screen($x) {
 $NV = @{ 'nv-latency' = [uint32]0x007BA09E; 'nv-power' = [uint32]0x1057EB71; 'nv-gsync' = [uint32]0x1194F158 }  # 1 = low latency on; prefer maximum performance; G-SYNC for full screen (NVIDIA's default)
 
 # ---------- what is in this PC ----------
+# Every PC has something odd. One question Windows cannot answer must not stop the rest: note it, go on with the careful guess.
+$Unread = New-Object Collections.ArrayList
+function Try-Read([string]$what, [scriptblock]$do, $else = $null) { try { & $do } catch { [void]$Unread.Add("$what ($($_.Exception.Message))"); if ($null -ne $else) { $else } } }
+# most drivers store the graphics memory as a number, some as raw bytes
+function Get-Gb($v) { if ($v -is [byte[]]) { $v = if ($v.Length -ge 8) { [BitConverter]::ToInt64($v, 0) } elseif ($v.Length -ge 4) { [BitConverter]::ToUInt32($v, 0) } else { 0 } }; [math]::Round($v / 1GB) }
 function Get-Specs {
-  Use-Native
-  $os = Get-CimInstance Win32_OperatingSystem
-  $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-  $sticks = @(Get-CimInstance Win32_PhysicalMemory)
+  $Unread.Clear()
+  Try-Read 'screen and graphics settings' { Use-Native }
+  $os = Try-Read 'Windows version' { Get-CimInstance Win32_OperatingSystem }
+  $cpu = Try-Read 'processor' { Get-CimInstance Win32_Processor | Select-Object -First 1 }
+  $sticks = @(Try-Read 'memory' { Get-CimInstance Win32_PhysicalMemory } | Where-Object { $_ })
   $vram = @{}; $radeon = $null
-  Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | ForEach-Object {
-    if ($_.DriverDesc -and $_.'HardwareInformation.qwMemorySize') { $vram[$_.DriverDesc] = [math]::Round($_.'HardwareInformation.qwMemorySize' / 1GB) }
-    if ($_.RadeonSoftwareVersion) { $radeon = [string]$_.RadeonSoftwareVersion }
+  foreach ($k in @(Try-Read 'graphics memory' { Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue })) {
+    if ($k.DriverDesc -and $k.'HardwareInformation.qwMemorySize') { $vram[$k.DriverDesc] = Try-Read 'graphics memory' { Get-Gb $k.'HardwareInformation.qwMemorySize' } }
+    if ($k.RadeonSoftwareVersion) { $radeon = [string]$k.RadeonSoftwareVersion }
   }
-  $gpus = @(Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID -like 'PCI\*' } | ForEach-Object {
+  $gpus = @(Try-Read 'graphics card' { Get-CimInstance Win32_VideoController } | Where-Object { $_.PNPDeviceID -like 'PCI\*' } | ForEach-Object {
     $vendor = switch -Regex ($_.PNPDeviceID) { 'VEN_10DE' { 'nvidia' } 'VEN_1002' { 'amd' } 'VEN_8086' { 'intel' } default { 'other' } }
-    @{ name = $_.Name; vendor = $vendor; driver = $_.DriverVersion; vram = $vram[$_.Name]; radeon = $(if ($vendor -eq 'amd') { $radeon } else { $null }) } })
-  $screens = @(Get-Screens)
+    @{ name = [string]$_.Name; vendor = $vendor; driver = $_.DriverVersion; vram = $vram[[string]$_.Name]; radeon = $(if ($vendor -eq 'amd') { $radeon } else { $null }) } })
+  $screens = @(Try-Read 'screens' { Get-Screens })
   # a battery alone does not make a laptop: many desktops have one behind the wall socket (UPS)
-  $pc = Get-CimInstance Win32_ComputerSystem
-  $laptop = $pc.PCSystemType -eq 2 -or [bool](@(Get-CimInstance Win32_SystemEnclosure).ChassisTypes | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 })
+  $pc = Try-Read 'kind of PC' { Get-CimInstance Win32_ComputerSystem }
+  $laptop = -not $pc -or $pc.PCSystemType -eq 2 -or [bool](@(Try-Read 'kind of case' { Get-CimInstance Win32_SystemEnclosure }).ChassisTypes | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 })
   $letter = $env:SystemDrive.TrimEnd(':')
-  $vol = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"
-  $disk = try { Get-Partition -DriveLetter $letter | Get-Disk | Get-PhysicalDisk } catch { $null }
+  $vol = Try-Read 'free space' { Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'" }
+  $disk = try { Get-Partition -DriveLetter $letter | Get-Disk | Get-PhysicalDisk | Select-Object -First 1 } catch { $null }
   $bar = $null
   if ($gpus | Where-Object { $_.vendor -eq 'nvidia' }) {
     $smi = Join-Path $env:SystemRoot 'System32\nvidia-smi.exe'
-    if ((Test-Path $smi) -and (((& $smi -q -d MEMORY) -join "`n") -match 'BAR1[^\n]*\n\s*Total\s*:\s*(\d+) MiB')) { $bar = [int]$Matches[1] }
+    $bar = try { if ((Test-Path $smi) -and (((& $smi -q -d MEMORY) -join "`n") -match 'BAR1[^\n]*\n\s*Total\s*:\s*(\d+) MiB')) { [int]$Matches[1] } } catch { $null }
   }
   @{
-    os = $os.Caption -replace '^Microsoft ', ''; build = [int]$os.BuildNumber; cpu = $cpu.Name.Trim(); cores = $cpu.NumberOfCores
+    os = $os.Caption -replace '^Microsoft ', ''; build = [int]$os.BuildNumber; cpu = ([string]$cpu.Name).Trim(); cores = $cpu.NumberOfCores
     ram = [math]::Round(($sticks | Measure-Object Capacity -Sum).Sum / 1GB); sticks = $sticks.Count
     ramNow = [int]($sticks | Measure-Object ConfiguredClockSpeed -Maximum).Maximum; ramRated = [int]($sticks | Measure-Object Speed -Maximum).Maximum
-    gpus = $gpus; screens = $screens; laptop = $laptop; arm = ($cpu.Architecture -eq 12); bar = $bar; blocked = @(Get-Blockers)
-    hags = $(if ($screens.Count) { [CrbNative]::Scheduling($screens[0].dev) } else { -1 })
-    diskType = [string]$disk.MediaType; diskOk = (-not $disk -or $disk.HealthStatus -eq 'Healthy'); freePct = [math]::Round(100 * $vol.FreeSpace / $vol.Size); freeGb = [math]::Round($vol.FreeSpace / 1GB)
-    pagefile = ($pc.AutomaticManagedPagefile -or [bool](Get-CimInstance Win32_PageFileUsage))  # the second one only changes after a restart
+    gpus = $gpus; screens = $screens; laptop = $laptop; arm = ($cpu.Architecture -eq 12); bar = $bar; blocked = @(Try-Read 'battery and disk' { Get-Blockers } 'Crimson could not check the battery and the disk')
+    hags = $(if ($screens.Count) { Try-Read 'GPU scheduling' { [CrbNative]::Scheduling($screens[0].dev) } -1 } else { -1 })
+    diskType = [string]$disk.MediaType; diskOk = (-not $disk -or $disk.HealthStatus -eq 'Healthy'); freePct = $(if ($vol.Size) { [math]::Round(100 * $vol.FreeSpace / $vol.Size) } else { 100 }); freeGb = [math]::Round($vol.FreeSpace / 1GB)
+    pagefile = [bool](Try-Read 'page file' { $pc.AutomaticManagedPagefile -or [bool](Get-CimInstance Win32_PageFileUsage) } $true)  # the second one only changes after a restart
   }
 }
 
@@ -395,7 +401,7 @@ function Get-Plan($s, $genres) {
     $sync = try { [CrbNative]::FreeSync($null) } catch { '' }
     if ($sync -match '[01]') { Add-Item 'amd-freesync' 'Monitor' 'AMD: FreeSync on' 'the screen waits for the graphics card: no torn or stuttering picture in games' ($sync -notmatch '0') }
   }
-  if ($monitor) { Add-Item 'cleartype' 'Monitor' 'Sharp text (ClearType)' 'smoother letters on flat screens' ([CrbNative]::GetText() -eq 2) }
+  if ($monitor) { Try-Read 'text smoothing' { Add-Item 'cleartype' 'Monitor' 'Sharp text (ClearType)' 'smoother letters on flat screens' ([CrbNative]::GetText() -eq 2) } }
   if (($gaming -or $monitor) -and $s.build -ge 22000) {
     $old = [string](Read-Reg $DX 'DirectXUserGlobalSettings')
     Add-Item 'windowed' 'Monitor' 'Faster windowed games and variable refresh rate' 'borderless games get the low delay of full screen' ($old -match 'SwapEffectUpgradeEnable=1' -and $old -match 'VRROptimizeEnable=1')
@@ -422,12 +428,12 @@ function Get-Plan($s, $genres) {
   }
 
   $p = Get-PowerTarget $s $genres
-  Add-Item 'power' 'Windows' $p[1] $p[2] $(if ($p[0] -eq $HIGHPERF) { Test-FastPlan } else { (Get-ActivePlan) -eq $BALANCED })
+  Try-Read 'power plan' { Add-Item 'power' 'Windows' $p[1] $p[2] $(if ($p[0] -eq $HIGHPERF) { Test-FastPlan } else { (Get-ActivePlan) -eq $BALANCED }) }
 
   foreach ($x in $Settings) {
     if ($x.use -and -not ($x.use | Where-Object { $genres -contains $_ })) { continue }
     if ($x.not -and $genres -contains $x.not) { continue }
-    if ($x.low -and $s.ram -gt 8) { continue }
+    if ($x.low -and ($s.ram -gt 8 -or -not $s.ram)) { continue }
     if ($x.id -eq 'trim' -and $s.diskType -eq 'HDD') { continue }
     $done = -not ($x.reg | Where-Object { $v = Read-Reg $_[0] $_[1]; if ($null -eq $v) { $v = $_[3] }; $v -ne $_[2] })
     if ($x.id -eq 'hags') {
@@ -437,10 +443,10 @@ function Get-Plan($s, $genres) {
     }
     Add-Item $x.id $x.group $x.label $x.why $done $true ([bool]$x.admin)
   }
-  if ($gaming) { Add-Item 'mouse' 'Windows' 'Mouse acceleration off' 'the same hand movement always turns the same distance; feels different on the desktop' ([CrbNative]::GetMouse()[2] -eq 0) $false }
+  if ($gaming) { Try-Read 'mouse' { Add-Item 'mouse' 'Windows' 'Mouse acceleration off' 'the same hand movement always turns the same distance; feels different on the desktop' ([CrbNative]::GetMouse()[2] -eq 0) $false } }
   if (-not $s.pagefile) { Add-Item 'pagefile' 'Windows' 'Page file on' 'without it big games and projects crash when memory is full; after a restart' $false $true $true }
   Add-Item 'sysfiles' 'Windows' 'Check Windows system files, repair if damaged' 'seconds if all is well, up to 30 minutes if not' $false $true $true
-  foreach ($x in Get-Startup) { Add-Item $x.id 'Starts with Windows (tick = switch off)' ($x.name -replace '\.lnk$', '') '' $false $false $x.admin }
+  foreach ($x in @(Try-Read 'startup apps' { Get-Startup } | Where-Object { $_ })) { Add-Item $x.id 'Starts with Windows (tick = switch off)' ($x.name -replace '\.lnk$', '') '' $false $false $x.admin }
   , $plan
 }
 
@@ -666,7 +672,7 @@ function Undo-One([string]$id, $was) {
 }
 
 function Invoke-Apply($ids, $genres) {
-  Use-Native; Open-State
+  try { Use-Native } catch { }; Open-State  # without it only the screen and graphics items fail
   foreach ($id in $ids) {
     $first = -not $Old.Contains($id)
     try { $t = Set-One $id $genres; if ($t) { Say "OK    $t" } }
@@ -686,7 +692,7 @@ function Invoke-Apply($ids, $genres) {
   }
 }
 function Invoke-Undo {
-  Use-Native; Open-State
+  try { Use-Native } catch { }; Open-State
   $ids = @($Old.Keys); [array]::Reverse($ids)  # last change first
   foreach ($id in $ids) {
     # what could not be put back stays saved for another try
@@ -700,11 +706,13 @@ function Get-Health([datetime]$from) {
     Get-WinEvent -FilterHashtable ($q + @{ LogName = 'System'; StartTime = $from.AddDays(-$span) }) -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated } })
   @{ since = @($crashes | Where-Object { $_ -ge $from }).Count; before = @($crashes | Where-Object { $_ -lt $from }).Count; broken = @(Find-BrokenDevices | ForEach-Object { $_.name }) }
 }
-function Out-Json($o) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; ConvertTo-Json -InputObject $o -Depth 6 -Compress }
+# plain ASCII, so no code page can garble it
+function Out-Json($o) { [regex]::Replace((ConvertTo-Json -InputObject $o -Depth 6 -Compress), '[^\x20-\x7e]', { param($m) '\u{0:x4}' -f [int][char]$m.Value }) }
 
 switch ($Action) {
   'scan' {
-    $s = Get-Specs; $r = @{ specs = $s; plan = (Get-Plan $s $Picked); tips = @(Get-Tips $s $Picked) }
+    $s = Get-Specs; $r = @{ specs = $s; plan = (Get-Plan $s $Picked); tips = @(Try-Read 'tips' { Get-Tips $s $Picked }) }
+    $r.unread = @($Unread | Select-Object -Unique)
     foreach ($x in $s.screens) { $x.Remove('modes') }
     Out-Json $r
   }
