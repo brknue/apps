@@ -27,6 +27,8 @@ function nvidiaVersion(windows) {
   const d = String(windows).replace(/\./g, '').slice(-5);
   return /^\d{5}$/.test(d) ? d.slice(0, 3) + '.' + d.slice(3) : null;
 }
+// AMD puts the day into the file name: …-261214_web.exe
+const amdDate = (file) => { const m = /-(\d\d)(\d\d)(\d\d)_web/.exec(file); return m ? Date.UTC(2000 + +m[1], m[2] - 1, +m[3]) : 0; };
 const rows = (xml) => [...String(xml).matchAll(/ParentID="(\d+)"[^>]*>\s*<Name>([^<]*)<\/Name>\s*<Value>(\d+)</g)].map((m) => ({ parent: m[1], name: m[2], id: m[3] }));
 
 // The card's product number. Old laptop and desktop cards share a name; the series tells them apart.
@@ -44,8 +46,9 @@ async function text(fetchFn, url, headers) {
   return res.text();
 }
 
-// { vendor, name, current, latest, url, file, size } or null when there is nothing to look up
+// { vendor, kind, current, latest, released, url, file, size } or null when there is nothing to look up
 async function find(fetchFn, specs, genres) {
+  if (specs.arm) return null; // these drivers are for Intel and AMD processors
   const gpu = specs.gpus.find((g) => g.vendor === 'nvidia') || specs.gpus.find((g) => g.vendor === 'amd');
   if (!gpu) return null;
   if (gpu.vendor === 'nvidia') {
@@ -57,11 +60,11 @@ async function find(fetchFn, specs, genres) {
     const d = j.IDS && j.IDS[0] && j.IDS[0].downloadInfo;
     const m = d && NV_URL.exec(d.DownloadURL);
     if (!m) return null;
-    return { vendor: 'nvidia', kind: studio ? 'NVIDIA Studio driver' : 'NVIDIA Game Ready driver', current: nvidiaVersion(gpu.driver), latest: d.Version, url: d.DownloadURL, file: m[1], size: d.DownloadURLFileSize };
+    return { vendor: 'nvidia', kind: studio ? 'NVIDIA Studio driver' : 'NVIDIA Game Ready driver', current: nvidiaVersion(gpu.driver), latest: d.Version, released: Date.parse(d.ReleaseDateTime) || 0, url: d.DownloadURL, file: m[1], size: d.DownloadURLFileSize };
   }
   const m = AMD_URL.exec(await text(fetchFn, AMD_PAGE));
   if (!m) return null;
-  return { vendor: 'amd', kind: 'AMD Software: Adrenalin Edition', current: gpu.radeon || null, latest: m[2], url: m[0], file: m[1], size: '' };
+  return { vendor: 'amd', kind: 'AMD Software: Adrenalin Edition', current: gpu.radeon || null, latest: m[2], released: amdDate(m[1]), url: m[0], file: m[1], size: '' };
 }
 
 function signer(file) {
@@ -87,4 +90,4 @@ async function download(fetchFn, d, dir, onProgress) {
   return file;
 }
 
-module.exports = { find, download, newer, _test: { nvidiaVersion, findCard, NV_URL, AMD_URL, SIGNER, signer } };
+module.exports = { find, download, newer, _test: { amdDate, nvidiaVersion, findCard, NV_URL, AMD_URL, SIGNER, signer } };

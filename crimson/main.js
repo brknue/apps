@@ -3,7 +3,7 @@
 // The renderer is sandboxed with no Node access; it can only call the fixed, validated
 // IPC functions below (see preload.js).
 
-const { app, BrowserWindow, ipcMain, shell, Menu, net, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net, dialog, powerSaveBlocker } = require('electron');
 const path = require('path');
 const system = require('./src/system');
 const links = require('./src/links');
@@ -51,6 +51,14 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
+  // Half an optimization is worse than none: ask before closing in the middle of one.
+  win.on('close', (e) => {
+    if (!boost.isBusy()) return;
+    e.preventDefault();
+    dialog.showMessageBox(win, { type: 'warning', title: 'Crimson', message: 'Crimson is still changing this PC.', detail: 'Wait until it says it is finished.', buttons: ['Keep open', 'Close anyway'], defaultId: 0, cancelId: 0, noLink: true })
+      .then((r) => { if (r.response === 1 && win) win.destroy(); });
+  });
+
   // Never navigate the app window away or open child windows: links go to the real browser.
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('file://')) e.preventDefault();
@@ -82,10 +90,13 @@ app.whenReady().then(() => {
   // Optimize this PC: check, apply the ticked items, undo. Progress lines go to the page as they happen.
   const userData = app.getPath('userData');
   const say = (line) => { if (win && !win.isDestroyed()) win.webContents.send('boost:progress', line); };
+  const awake = async (fn) => { const id = powerSaveBlocker.start('prevent-app-suspension'); try { return await fn(); } finally { powerSaveBlocker.stop(id); } };
   handle('boost:state', () => ({ undo: boost.hasUndo(userData) }));
   handle('boost:scan', (genres) => boost.scan(genres, userData, net.fetch));
-  handle('boost:apply', (ids) => boost.apply(ids, { userData, fetchFn: net.fetch, downloads: app.getPath('downloads'), shell, clean: (t) => system.runOptimizer(t, userData), say }));
-  handle('boost:undo', () => boost.undo({ userData, say }));
+  handle('boost:health', () => boost.health(userData));
+  handle('boost:restore', () => shell.openPath(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'rstrui.exe'))); // Windows' own System Restore
+  handle('boost:apply', (ids) => awake(() => boost.apply(ids, { userData, fetchFn: net.fetch, downloads: app.getPath('downloads'), shell, clean: (t) => system.runOptimizer(t, userData), say })));
+  handle('boost:undo', () => awake(() => boost.undo({ userData, say })));
   handle('sys:report', () => system.report(app.getPath('userData')));
   handle('proc:list', () => system.listProcesses());
   handle('proc:end', (pid) => system.endProcess(pid));

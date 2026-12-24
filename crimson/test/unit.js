@@ -102,7 +102,9 @@ ok(links.isAllowed('https://brknue.github.io/OLLM/'), 'OLLM site link allowed');
 // Optimize this PC: only known uses and only items of the last plan get through.
 const boost = require('../src/boost')._test;
 assert.deepStrictEqual(boost.validGenres(['work', 'gaming', 'x']), ['gaming', 'work']); n++;
-for (const bad of [[], ['x'], ['gaming', 'work', 'code'], 'gaming', null, ["gaming'; calc"]]) { assert.throws(() => boost.validGenres(bad)); n++; }
+assert.deepStrictEqual(boost.validGenres(['monitor', 'work', 'gaming']), ['gaming', 'work', 'monitor'], 'the monitor is an extra'); n++;
+assert.deepStrictEqual(boost.validGenres(['monitor']), ['monitor'], 'and works alone'); n++;
+for (const bad of [[], ['x'], ['gaming', 'work', 'code'], ['gaming', 'work', 'code', 'monitor'], 'gaming', null, ["gaming'; calc"]]) { assert.throws(() => boost.validGenres(bad)); n++; }
 assert.throws(() => boost.validItems(['power'])); n++;  // no check yet
 boost.setLast({ genres: ['work'], driver: null, items: new Map([['power', { id: 'power', done: false }], ['trim', { id: 'trim', done: true }]]) });
 assert.deepStrictEqual(boost.validItems(['power', 'trim', "x'; calc"]).map((i) => i.id), ['power']); n++;
@@ -117,9 +119,18 @@ ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(bs), 'CRB-Boost.ps1 is plain ASCII');
 ok(!/Remove-Item[^\n]*-Recurse|Format-Volume|Clear-Disk|bcdedit|vssadmin/i.test(bs), 'CRB-Boost.ps1 deletes nothing');
 ok(!/MpPreference|DisableAntiSpyware|EnableLUA|netsh|NetFirewall|DeviceGuard|HypervisorEnforced|wuauserv/i.test(bs), 'CRB-Boost.ps1 leaves security and updates on');
 
+// Did the PC get worse? Only new broken parts and more crashes than before count.
+const v = (since, before, broken, was) => boost.verdict({ at: 'x', restore: true, broken: was }, { since, before, broken });
+ok(!v(0, 0, [], []).worse && !v(2, 3, ['Old printer'], ['Old printer']).worse && !v(0, 0, ['Old printer'], null).worse, 'not worse');
+ok(v(1, 0, [], []).worse && v(0, 0, ['Sound'], ['Old printer']).broken[0] === 'Sound', 'worse');
+{ // every group of the script has its place in the plan
+  const groups = new Set([...bs.matchAll(/Add-Item [^\n]*?'(Drivers|Monitor|Graphics|Windows|Starts with Windows[^']*)'/g)].map((m) => m[1]).concat([...bs.matchAll(/group = '(\w+)'/g)].map((m) => m[1])));
+  ok(groups.size >= 4 && [...groups].every((g) => boost.GROUPS.includes(g)), 'groups: ' + [...groups]);
+}
+
 // Graphics drivers: the right card, only the maker's own server, only the maker's signature.
 const gd = require('../src/gpudriver');
-const { nvidiaVersion, findCard, NV_URL, AMD_URL, SIGNER } = gd._test;
+const { amdDate, nvidiaVersion, findCard, NV_URL, AMD_URL, SIGNER } = gd._test;
 ok(nvidiaVersion('32.0.16.1742') === '617.42' && nvidiaVersion('31.0.15.3699') === '536.99' && nvidiaVersion('') === null, 'NVIDIA version');
 ok(gd.newer('621.47', '617.42') && gd.newer('26.12.1', '26.9.2') && !gd.newer('617.42', '617.42') && !gd.newer('26.9.2', '26.12.1'), 'driver order');
 const card = (parent, name, id) => `<LookupValue ParentID="${parent}">\r\n<Name>${name}</Name>\r\n<Value>${id}</Value></LookupValue>`;
@@ -133,6 +144,7 @@ ok(id('NVIDIA GeForce RTX 9999', false) === undefined, 'unknown card: no driver 
 ok(NV_URL.test('https://us.download.nvidia.com/Windows/621.47/621.47-desktop-win10-win11-64bit-international-dch-whql.exe'), 'NVIDIA link');
 for (const u of ['https://us.download.nvidia.com.evil.example/Windows/621.47/621.47-desktop-x.exe', 'http://us.download.nvidia.com/Windows/621.47/621.47-desktop-x.exe', 'https://us.download.nvidia.com/Windows/621.47/..\\..\\621.47-desktop-x.exe']) ok(!NV_URL.test(u), 'not NVIDIA: ' + u);
 ok(AMD_URL.exec('<a href="https://drivers.amd.com/drivers/installer/26.20/whql/amd-software-adrenalin-edition-26.12.1-minimalsetup-261214_web.exe">')[2] === '26.12.1', 'AMD link');
+ok(new Date(amdDate('amd-software-adrenalin-edition-26.12.1-minimalsetup-261214_web.exe')).toISOString().startsWith('2026-12-14') && amdDate('x.exe') === 0, 'age of an AMD driver');
 ok(!AMD_URL.test('https://drivers.amd.com.evil.example/drivers/installer/26.20/whql/amd-software-adrenalin-edition-26.12.1-minimalsetup-261214_web.exe'), 'not AMD');
 ok(SIGNER.nvidia.test('CN=NVIDIA Corporation, O=NVIDIA Corporation') && SIGNER.amd.test('CN="Advanced Micro Devices, Inc.", O=x'), 'signers');
 ok(!SIGNER.nvidia.test('CN=Evil, O=NVIDIA Corporation') && !SIGNER.amd.test(''), 'not the signers');

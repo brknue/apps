@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('crb', {
   platform: call('app:platform'),
   openLink: call('link:open'),
   launchApp: call('app:launch'),
-  boost: { state: call('boost:state'), scan: call('boost:scan'), apply: call('boost:apply'), undo: call('boost:undo'), onProgress: listen('boost:progress') },
+  boost: { state: call('boost:state'), scan: call('boost:scan'), apply: call('boost:apply'), undo: call('boost:undo'), health: call('boost:health'), restore: call('boost:restore'), onProgress: listen('boost:progress') },
   report: call('sys:report'),
   processes: { list: call('proc:list'), end: call('proc:end') },
   usb: { list: call('usb:list'), copy: call('usb:copy') },

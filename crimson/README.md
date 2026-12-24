@@ -13,7 +13,7 @@ Clicking a menu entry pushes the others back and opens its sub menu; the small a
 
 ## Get the app
 
-- **Download:** [Crimson-Windows-1.9.0.zip](https://github.com/brknue/apps/releases/download/crimson-v1.9.0/Crimson-Windows-1.9.0.zip) — unzip anywhere, start `Crimson.exe` (Windows may warn once because the app isn't signed: *More info → Run anyway*).
+- **Download:** [Crimson-Windows-1.10.0.zip](https://github.com/brknue/apps/releases/download/crimson-v1.10.0/Crimson-Windows-1.10.0.zip) — unzip anywhere, start `Crimson.exe` (Windows may warn once because the app isn't signed: *More info → Run anyway*).
 - **Install with a desktop shortcut:** the PowerShell lines on https://brknue.github.io/apps/crimson/ download it into `%LOCALAPPDATA%\Programs\Crimson` and put Crimson on your desktop.
 - **Use it in the browser** (phone, tablet, PC): https://brknue.github.io/apps/crimson/renderer/ — every CRB site has a *Crimson* button. Menus and links work there; the PC tools need the Windows app.
 - **New version:** bump `version` in `package.json` and push a tag `crimson-vX.Y.Z`; `.github/workflows/crimson.yml` builds it on Windows and attaches the zip to a release.
@@ -32,17 +32,27 @@ npm run package     # dist/Crimson-win32-x64/Crimson.exe
 
 ## Optimize this PC
 
-Pick one or two uses: **Gaming**, **Work**, **Creating**, **Coding**. *Check this PC* reads the hardware and the settings and shows a plan for exactly that; untick what you don't want, then *Optimize*. Nothing changes before that click.
+Pick one or two uses: **Gaming**, **Work**, **Creating**, **Coding**. **Monitor** is an extra you can add, or use alone: then only the picture is touched. *Check this PC* reads the hardware and the settings and shows a plan for exactly that; untick what you don't want, then *Optimize*. Nothing changes before that click.
 
 | | What it does |
 |---|---|
-| **Drivers** | missing and newer drivers from Windows Update (never firmware, never older than yours; a restore point first) · the newest **NVIDIA** driver for your exact card (Studio for creating, Game Ready otherwise) or **AMD** Adrenalin, straight from the maker; its digital signature is checked, then its installer opens and you follow it · Intel graphics come through Windows Update |
-| **Graphics** | NVIDIA: low latency mode, maximum performance (gaming only) · AMD: Anti-Lag on, Chill off · screen at its highest refresh rate (goes back by itself if you can't see it) · hardware GPU scheduling · faster windowed games and variable refresh rate · games on the strong card in PCs with two |
+| **Drivers** | missing drivers from Windows Update; newer ones for parts that already work are listed but not ticked (never firmware, never older than yours) · the newest **NVIDIA** driver for your exact card (Studio for creating, Game Ready otherwise) or **AMD** Adrenalin, straight from the maker; its digital signature is checked, then its installer opens and you follow it · Intel graphics come through Windows Update |
+| **Graphics** | NVIDIA: low latency mode, maximum performance (gaming only, not ticked) · AMD: Anti-Lag on, Chill off · hardware GPU scheduling on cards that gain from it · games on the strong card in PCs with two |
+| **Monitor** | every screen at its full resolution and the highest Hz it offers itself, never at the cost of colour detail. Each new mode is only tried first: it stays when you say the picture is good, otherwise it goes back after 15 seconds · G-SYNC or FreeSync · variable refresh rate for windowed games · sharp text · tells you about a weak cable or the wrong socket |
 | **Windows** | the right power plan (laptops and two-chip Ryzen X3D stay on Balanced) · Game Mode · background recording off · page file · SSD TRIM · long paths and file extensions for coding · warning before an update restarts the PC · system files checked and repaired · you choose which apps stop starting with Windows |
 | **Clean up** | temp files, thumbnail cache, DNS cache; recycle bin and Disk Cleanup only when you tick them |
 | **Tips** | what only you can do: EXPO/XMP, Resizable BAR, a full or failing disk, a single memory stick, broken devices |
 
 *Undo my last optimization* puts every setting back to exactly what it was before the first run (drivers, cleaned files and the page file stay). Windows asks for admin rights once, only when the plan has something marked *(admin)*. It never switches off Defender, memory integrity, the firewall or updates, and it overclocks nothing.
+
+**So that the PC does not get worse:**
+
+- A restore point comes before anything PC-wide, and Crimson checks that Windows really made it. Without one, no driver is installed.
+- On battery, with a Windows restart pending, under 10 GB free or with a failing system disk, drivers and system repairs wait.
+- Drivers go in one at a time. If a part stops working after one, no more are installed.
+- The old value of every setting is saved before it changes. Afterwards everything is read back, and what failed or did not take hold is put back.
+- A graphics driver less than a week old is not ticked, and neither is AMD's on a laptop, where the maker's own is safer.
+- When you open the page again, it compares crashes and broken parts with before, and offers *Undo* and *Go back to the restore point*.
 
 ## What it will and won't do
 

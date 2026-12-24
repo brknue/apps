@@ -111,7 +111,7 @@ window.CRB_APPS = [
     downloads: [{ k: 'dlWinPortable', url: '/apps/atlas/Atlas.exe?v=3' }] },
   { id: 'arachne', name: 'Arachne', tag: 'arachneD', url: '/apps/arachne/', repo: 'https://github.com/brknue/apps/tree/main/arachne', plat: 'Windows · Web · OSINT' },
   { id: 'crimson', name: 'Crimson', tag: 'crimsonD', url: '/apps/crimson/', repo: 'https://github.com/brknue/apps/tree/main/crimson', plat: 'Windows',
-    downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/apps/releases/download/crimson-v1.9.0/Crimson-Windows-1.9.0.zip' }] },
+    downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/apps/releases/download/crimson-v1.10.0/Crimson-Windows-1.10.0.zip' }] },
   { id: 'crbhub', name: 'CrbHub', tag: 'crbhubD', url: '/apps/crbhub/', repo: 'https://github.com/brknue/crbhub', plat: 'Windows',
     downloads: [{ k: 'dlWinZip', url: 'https://github.com/brknue/crbhub/releases/latest/download/CrbHub-Windows.zip' }] },
   { id: 'crbpdf', name: 'CrbPDF', tag: 'crbpdfD', url: '/apps/crbpdf/', repo: 'https://github.com/brknue/apps/tree/main/crbpdf', plat: 'Web · Windows · Android · iPhone/iPad',

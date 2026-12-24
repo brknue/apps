@@ -97,18 +97,22 @@
     ['work', 'Work', 'office, browser and calls; cool and quiet, no surprise restarts'],
     ['create', 'Creating', 'video, photo, 3D and streaming; Studio driver'],
     ['code', 'Coding', 'long paths, file extensions, no surprise restarts'],
+    ['monitor', 'Monitor', 'highest safe Hz, full resolution, G-SYNC or FreeSync, sharp text; also works alone'],
   ];
   function optimizerPanel() {
     const p = panel('Optimize this PC');
-    p.append(el('p', 'dim', 'What is this PC for? Pick one or two. Crimson looks at the hardware, then sets drivers, graphics and Windows up for exactly that.'));
+    p.append(el('p', 'dim', 'What is this PC for? Pick one or two. Crimson looks at the hardware, then sets drivers, graphics and Windows up for exactly that. Monitor is an extra on top.'));
     let uses = [];
     const ticks = {};
     for (const [id, label, note] of USES) {
       ticks[id] = tick(label, false, (on) => {
         uses = uses.filter((x) => x !== id);
-        if (on) { if (uses.length === 2) ticks[uses.shift()].show(false); uses.push(id); }  // a third pick replaces the oldest
+        const main = uses.filter((x) => x !== 'monitor');
+        if (on && id !== 'monitor' && main.length === 2) { ticks[main[0]].show(false); uses = uses.filter((x) => x !== main[0]); }  // a third pick replaces the oldest
+        if (on) uses.push(id);
       });
       ticks[id].el.append(el('span', 'note', note));
+      if (id === 'monitor') p.append(el('p', 'head', 'Extra'));
       p.append(ticks[id].el);
     }
     if (needsDesktop(p)) return;
@@ -117,8 +121,19 @@
     const check = btn('Check this PC', 'act', scan);
     const undo = btn('Undo my last optimization', 'act', () => work(() => api.boost.undo(), 'Every setting is back to how it was. Drivers and cleaned files stay.'));
     undo.hidden = true;
-    const bar = el('div', 'bar'); bar.append(check, undo);
-    p.append(bar, body, out);
+    const restore = btn('Go back to the restore point', 'act', () => api.boost.restore().catch(showError));
+    restore.hidden = true;
+    const since = el('p', 'dim');
+    const bar = el('div', 'bar'); bar.append(check, undo, restore);
+    p.append(bar, since, body, out);
+    api.boost.health().then((h) => {
+      if (!h) return;
+      restore.hidden = !h.restore;
+      const day = new Date(h.at).toLocaleDateString();
+      const bad = [h.broken.length && 'does not work any more: ' + h.broken.join(', '), h.crashes > h.before && h.crashes + ' crashes (' + h.before + ' in the same time before)'].filter(Boolean);
+      since.className = h.worse ? 'warn' : 'dim';
+      since.textContent = h.worse ? 'Since the optimization on ' + day + ': ' + bad.join('; ') + '. Undo the settings first; if that does not help, go back to the restore point.' : 'Since the optimization on ' + day + ': no new crashes, every part works.';
+    }).catch(() => {});
     api.boost.state().then((s) => { undo.hidden = !s.undo; }).catch(showError);
 
     async function scan() {
@@ -146,6 +161,8 @@
       const done = r.items.filter((y) => y.done).map((y) => y.label);
       if (done.length) body.append(el('p', 'head', 'Already right'), el('p', 'dim', done.join('  ·  ')));
       if (r.tips.length) body.append(el('p', 'head', 'Only you can do this'), ...r.tips.map((t) => el('p', null, t)));
+      if (!r.items.some((y) => !y.done)) { body.append(el('p', null, 'Nothing to improve here.')); return; }
+      if (r.items.some((y) => !y.done && y.admin)) body.append(el('p', 'dim', 'Anything marked (admin) gets a Windows restore point first.'));
       const go = btn('Optimize', 'act', () => {
         if (!picked.size) { out.textContent = 'Tick at least one.'; return; }
         body.replaceChildren();
@@ -370,7 +387,7 @@
   // ---------- sub menus ----------
   // Entries with a group get a small heading whenever the group changes.
   const BUILT_IN = [
-    { group: 'Clean', label: 'Optimize this PC', note: 'for gaming, work, creating or coding: drivers, graphics, Windows', open: optimizerPanel },
+    { group: 'Clean', label: 'Optimize this PC', note: 'for gaming, work, creating, coding and your monitor', open: optimizerPanel },
     { group: 'Clean', label: 'Optimizer on USB stick', note: 'pick a stick, put it on there', open: usbPanel },
     { group: 'Check', label: 'PC report', note: 'Windows, disks, startup apps', open: reportPanel },
     { group: 'Check', label: 'Running processes', note: 'see and end what uses memory', open: processPanel },

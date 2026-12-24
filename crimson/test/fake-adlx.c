@@ -4,8 +4,10 @@
 #include "ADLX.h"
 #include "ISystem.h"
 #include "I3DSettings.h"
+#include "IDisplays.h"
+#include "IDisplaySettings.h"
 
-static adlx_bool lag[2] = {0, 1}, chill[2] = {1, 0};
+static adlx_bool lag[2] = {0, 1}, chill[2] = {1, 0}, fsync[2] = {0, 1};
 static int refs = 0;
 typedef struct { const void* vtbl; int card; } Obj;
 #define CARD(p) (((Obj*)(p))->card)
@@ -43,7 +45,27 @@ static Obj listO = {&listV, 0};
 
 static ADLX_RESULT ADLX_STD_CALL sys_gpus(IADLXSystem* p, IADLXGPUList** o) { refs++; *o = (IADLXGPUList*)&listO; return ADLX_OK; }
 static ADLX_RESULT ADLX_STD_CALL sys_3d(IADLXSystem* p, IADLX3DSettingsServices** o) { refs++; *o = (IADLX3DSettingsServices*)&d3O; return ADLX_OK; }
-static const IADLXSystemVtbl sysV = { .GetGPUs = sys_gpus, .Get3DSettingsServices = sys_3d };
+static adlx_long ADLX_STD_CALL release_fs(IADLXDisplayFreeSync* p) { return --refs; }
+static adlx_long ADLX_STD_CALL release_dsp(IADLXDisplay* p) { return --refs; }
+static adlx_long ADLX_STD_CALL release_dsps(IADLXDisplayList* p) { return --refs; }
+static adlx_long ADLX_STD_CALL release_ds(IADLXDisplayServices* p) { return --refs; }
+static ADLX_RESULT ADLX_STD_CALL fs_sup(IADLXDisplayFreeSync* p, adlx_bool* v) { *v = 1; return ADLX_OK; }
+static ADLX_RESULT ADLX_STD_CALL fs_get(IADLXDisplayFreeSync* p, adlx_bool* v) { *v = fsync[CARD(p)]; return ADLX_OK; }
+static ADLX_RESULT ADLX_STD_CALL fs_set(IADLXDisplayFreeSync* p, adlx_bool v) { fsync[CARD(p)] = v; return ADLX_OK; }
+static const IADLXFreeSyncVtbl fsV = { .Release = release_fs, .IsSupported = fs_sup, .IsEnabled = fs_get, .SetEnabled = fs_set };
+static Obj fsO[2] = {{&fsV, 0}, {&fsV, 1}};
+static const IADLXDisplayVtbl dspV = { .Release = release_dsp };
+static Obj dspO[2] = {{&dspV, 0}, {&dspV, 1}};
+static adlx_uint ADLX_STD_CALL dsps_size(IADLXDisplayList* p) { return 2; }
+static ADLX_RESULT ADLX_STD_CALL dsps_at(IADLXDisplayList* p, const adlx_uint i, IADLXDisplay** o) { refs++; *o = (IADLXDisplay*)&dspO[i]; return ADLX_OK; }
+static const IADLXDisplayListVtbl dspsV = { .Release = release_dsps, .Size = dsps_size, .At_DisplayList = dsps_at };
+static Obj dspsO = {&dspsV, 0};
+static ADLX_RESULT ADLX_STD_CALL ds_list(IADLXDisplayServices* p, IADLXDisplayList** o) { refs++; *o = (IADLXDisplayList*)&dspsO; return ADLX_OK; }
+static ADLX_RESULT ADLX_STD_CALL ds_fs(IADLXDisplayServices* p, IADLXDisplay* d, IADLXDisplayFreeSync** o) { refs++; *o = (IADLXDisplayFreeSync*)&fsO[CARD(d)]; return ADLX_OK; }
+static const IADLXDisplayServicesVtbl dsV = { .Release = release_ds, .GetDisplays = ds_list, .GetFreeSync = ds_fs };
+static Obj dsO = {&dsV, 0};
+static ADLX_RESULT ADLX_STD_CALL sys_ds(IADLXSystem* p, IADLXDisplayServices** o) { refs++; *o = (IADLXDisplayServices*)&dsO; return ADLX_OK; }
+static const IADLXSystemVtbl sysV = { .GetGPUs = sys_gpus, .Get3DSettingsServices = sys_3d, .GetDisplaysServices = sys_ds };
 static Obj sysO = {&sysV, 0};
 
 __declspec(dllexport) ADLX_RESULT ADLX_CDECL_CALL ADLXQueryFullVersion(adlx_uint64* v) { *v = ADLX_FULL_VERSION; return ADLX_OK; }

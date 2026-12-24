@@ -87,6 +87,7 @@ button:focus-visible { text-shadow: 0 0 14px rgba(255, 150, 60, .9); }
 .panel .dim { color: #8a8a8a; }
 .panel .err { color: #ff7a6a; }
 .panel .ok { color: #ffb070; }
+.panel .warn { color: #ff8a70; }
 .panel .row { display: flex; gap: 1em; align-items: baseline; }
 .panel .row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel .num { color: #8a8a8a; font-variant-numeric: tabular-nums; }

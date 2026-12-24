@@ -43,7 +43,7 @@ jobs:
           New-Item -ItemType Directory fake | Out-Null
           gcc -shared -O1 -o fake/amdadlx64.dll test/fake-adlx.c -I adlx/SDK/Include
           if ($LASTEXITCODE) { exit 1 }
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/boost.ps1 -Adlx "$PWD/fake"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/boost.ps1 -Adlx "$PWD/fake" -Screen
       - name: Optimize this PC - apply and undo for real, as admin
         if: ${{ !cancelled() }}
         run: node test/boost-live.js --admin
@@ -63,8 +63,25 @@ jobs:
           name: windows
           path: crimson/out/*.zip
 
+  # GitHub's usual Windows machine is a Server, which has no System Restore. This one is Windows 11.
+  windows11:
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        working-directory: crimson
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Plans and the safety net
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/boost.ps1
+      - name: Restore point, apply and undo for real, as admin
+        if: ${{ !cancelled() }}
+        run: node test/boost-live.js --admin
+
   release:
-    needs: windows
+    needs: [windows, windows11]
     if: startsWith(github.ref, 'refs/tags/crimson-v')
     runs-on: ubuntu-latest
     steps:
@@ -78,7 +95,7 @@ jobs:
           body: |
             **Crimson** — an eye made of letters that follows your mouse; click the iris for the menu (PC optimizer, processes, PC report, apps, research, homepages).
 
-            **Optimize this PC:** pick one or two of Gaming, Work, Creating and Coding. Crimson reads your hardware and settings, shows a plan, gets missing drivers and the newest NVIDIA or AMD driver, and sets the graphics card and Windows up for it. Every setting can be undone.
+            **Optimize this PC:** pick one or two of Gaming, Work, Creating and Coding. Crimson reads your hardware and settings, shows a plan, gets missing drivers and the newest NVIDIA or AMD driver, and sets the graphics card and Windows up for it. Add **Monitor** for the highest safe Hz, G-SYNC or FreeSync and sharp text. A restore point comes first, every change is checked, and every setting can be undone.
 
             **Windows:** unzip `Crimson-Windows-*.zip` anywhere and start `Crimson.exe`, or use the PowerShell one-liner on https://brknue.github.io/apps/crimson/ to install it with a desktop shortcut. Windows may show a SmartScreen warning because the app is not code-signed: *More info → Run anyway*.
           files: art/*.zip

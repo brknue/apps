@@ -1,7 +1,8 @@
 'use strict';
-// "Optimize this PC": the user picks one or two uses, scan() reads the PC and makes a plan,
+// "Optimize this PC": the user picks one or two uses (and the monitor, if they like), scan() reads the PC and makes a plan,
 // apply() does the ticked items, undo() puts every setting back. The work is in
 // optimizer/CRB-Boost.ps1; the page only ever sends use names and ids from the last plan.
+// Nothing PC-wide happens without a restore point first, and no driver without one that really exists.
 
 const fs = require('fs');
 const os = require('os');
@@ -11,7 +12,9 @@ const { execFile } = require('child_process');
 const gpu = require('./gpudriver');
 
 const SCRIPT = path.join(__dirname, '..', 'optimizer', 'CRB-Boost.ps1');
-const GENRES = ['gaming', 'work', 'create', 'code'];
+const GENRES = ['gaming', 'work', 'create', 'code', 'monitor'];
+const GROUPS = ['Drivers', 'Monitor', 'Graphics', 'Windows', 'Starts with Windows (tick = switch off)', 'Clean up'];
+const DAY = 86400000;
 const CLEAN = [
   { id: 'temp', label: 'Temporary files older than one day', on: true },
   { id: 'thumbs', label: 'Thumbnail cache (Windows rebuilds it)', on: true },
@@ -19,12 +22,12 @@ const CLEAN = [
   { id: 'recycle', label: 'Empty the recycle bin (cannot be undone)', on: false },
   { id: 'cleanmgr', label: 'Open Windows Disk Cleanup', on: false },
 ];
-let last = null; // { genres, items: Map(id -> item), driver }
+let last = null; // { genres, items: Map(id -> item), driver, broken }
 let busy = false;
 
 function validGenres(g) {
   const picked = GENRES.filter((x) => Array.isArray(g) && g.includes(x));
-  if (!picked.length || picked.length > 2) throw new Error('Pick one or two');
+  if (!picked.length || picked.filter((x) => x !== 'monitor').length > 2) throw new Error('Pick one or two');
   return picked;
 }
 function validItems(ids) {
@@ -39,7 +42,7 @@ const encode = (s) => Buffer.from(s, 'utf16le').toString('base64');
 const files = (userData) => {
   const dir = path.join(userData, 'optimizer');
   fs.mkdirSync(dir, { recursive: true });
-  return { script: path.join(dir, 'CRB-Boost.ps1'), user: path.join(dir, 'undo-user.json'), admin: path.join(dir, 'undo-admin.json') };
+  return { script: path.join(dir, 'CRB-Boost.ps1'), user: path.join(dir, 'undo-user.json'), admin: path.join(dir, 'undo-admin.json'), last: path.join(dir, 'last.json') };
 };
 const hasUndo = (userData) => { const f = files(userData); return fs.existsSync(f.user) || fs.existsSync(f.admin); };
 
@@ -54,9 +57,11 @@ function command(file, args) {
     `& ([scriptblock]::Create([Text.Encoding]::ASCII.GetString($b))) ${Object.entries(args).map(([k, v]) => '-' + k + ' ' + q(v)).join(' ')}`;
 }
 function powershell(script, timeout) {
+  const env = { ...process.env };
+  delete env.PSModulePath; // started from PowerShell 7 it points at modules Windows PowerShell cannot load
   return new Promise((resolve, reject) => execFile('powershell.exe',
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encode(script)],
-    { windowsHide: true, timeout, maxBuffer: 8 * 1024 * 1024 },
+    { windowsHide: true, timeout, env, maxBuffer: 8 * 1024 * 1024 },
     (err, out, stderr) => (err ? reject(Object.assign(new Error(String(stderr || err.message).trim().split(/\r?\n/)[0] || 'Failed'), { code: err.code })) : resolve(String(out)))));
 }
 const readJson = async (script, timeout) => JSON.parse(await powershell(script, timeout));
@@ -66,28 +71,46 @@ async function scan(genres, userData, fetchFn) {
   if (process.platform !== 'win32') throw new Error('This works in the Windows app only');
   const f = files(userData);
   const run = (Action) => command(f.script, { Action, Genres: genres.join(',') });
+  const full = genres.some((g) => g !== 'monitor'); // Monitor alone leaves drivers and files as they are
   const [pc, found] = await Promise.all([
-    readJson(run('scan'), 120000).then(async (r) => ({ ...r, driver: await gpu.find(fetchFn, r.specs, genres).catch(() => 'error') })),
-    readJson(run('drivers'), 240000).catch(() => ({ updates: [], broken: [], error: 'Windows Update did not answer' })),
+    readJson(run('scan'), 120000).then(async (r) => ({ ...r, driver: full ? await gpu.find(fetchFn, r.specs, genres).catch(() => 'error') : null })),
+    !full ? { updates: [], broken: null } : readJson(run('drivers'), 240000).catch(() => ({ updates: [], broken: null, error: 'Windows Update did not answer' })),
   ]);
-  const items = [], tips = [...pc.tips];
+  const items = [], tips = [...pc.tips], free = !pc.specs.blocked.length;
   const d = pc.driver && pc.driver !== 'error' ? pc.driver : null;
   if (d) {
-    const old = !d.current || gpu.newer(d.latest, d.current);
+    const old = !d.current || gpu.newer(d.latest, d.current), days = Math.max(0, Math.floor((Date.now() - d.released) / DAY));
+    // a brand-new driver can have bugs nobody found yet, and AMD laptops often need the one from the laptop's maker
+    const wait = days < 7 ? `; only ${days} days old, better wait a week` : d.vendor === 'amd' && pc.specs.laptop ? '; on a laptop its maker\'s own driver is the safer one' : '';
     items.push({ id: 'gpudriver', group: 'Drivers', label: old ? `${d.kind} ${d.latest}` : `${d.kind} is the newest (${d.current})`,
-      why: `you have ${d.current || 'another driver'}; downloads ${d.size ? d.size + ' ' : ''}from ${d.vendor === 'amd' ? 'AMD' : 'NVIDIA'}, then its installer opens`, done: !old, on: true, admin: false });
+      why: `you have ${d.current || 'another driver'}; downloads ${d.size ? d.size + ' ' : ''}from ${d.vendor === 'amd' ? 'AMD' : 'NVIDIA'}, then its installer opens${wait}`, done: !old, on: free && !wait, admin: true });
   } else if (pc.driver === 'error') tips.push('The graphics driver could not be checked: its maker did not answer. Try again later.');
+  if (!full) return finish();
   if (found.error) tips.push(found.error + ', so other drivers were not checked. Try again later.');
   else {
-    const n = found.updates.length;
-    items.push({ id: 'windrivers', group: 'Drivers', label: n ? `${n} missing or newer driver${n > 1 ? 's' : ''} from Windows Update` : 'No driver is missing',
-      why: found.updates.map((u) => u.title).join(', '), done: !n, on: true, admin: true });
-    if (n) items.unshift({ id: 'restore', group: 'Drivers', label: 'Make a restore point first', why: 'the way back if a driver makes trouble', done: false, on: true, admin: true });
+    const kind = (k) => found.updates.filter((u) => u.kind === k), titles = (l) => l.map((u) => u.title).join(', ');
+    const need = kind('missing'), more = kind('newer'), n = need.length;
+    items.push({ id: 'windrivers', group: 'Drivers', label: n ? `${n} missing driver${n > 1 ? 's' : ''} from Windows Update` : 'No driver is missing', why: titles(need), done: !n, on: free, admin: true });
+    if (more.length) items.push({ id: 'windrivers-new', group: 'Drivers', label: `${more.length} newer driver${more.length > 1 ? 's' : ''} for parts that already work`, why: titles(more) + '. Only worth it if one of them makes trouble', done: false, on: false, admin: true });
   }
-  for (const b of found.broken) tips.push(`${b.name} does not work (error ${b.code}). If the drivers above do not fix it, get its driver from the maker of the PC or board.`);
+  for (const b of found.broken || []) tips.push(`${b.name} does not work (error ${b.code}). If the drivers above do not fix it, get its driver from the maker of the PC or board.`);
   items.push(...pc.plan, ...CLEAN.map((c) => ({ ...c, group: 'Clean up', why: '', done: false, admin: false })));
-  last = { genres, driver: d, items: new Map(items.map((i) => [i.id, i])) };
-  return { specs: pc.specs, items, tips, undo: hasUndo(userData) };
+  return finish();
+
+  function finish() {
+    if (!full) items.push(...pc.plan);
+    items.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
+    last = { genres, driver: d, broken: found.broken && found.broken.map((b) => b.name), items: new Map(items.map((i) => [i.id, i])) };
+    return { specs: pc.specs, items, tips, undo: hasUndo(userData) };
+  }
+}
+
+// After an optimization: is the PC worse than before? null when there is nothing recent to look at.
+const readLast = (userData) => { try { const l = JSON.parse(fs.readFileSync(files(userData).last, 'utf8')); return Date.now() - Date.parse(l.at) < 30 * DAY ? l : null; } catch { return null; } };
+const verdict = (l, h) => { const broken = l.broken ? h.broken.filter((n) => !l.broken.includes(n)) : []; return { at: l.at, restore: !!l.restore, crashes: h.since, before: h.before, broken, worse: broken.length > 0 || h.since > h.before }; };
+async function health(userData) {
+  const l = readLast(userData);
+  return l && verdict(l, await readJson(command(files(userData).script, { Action: 'health', Since: l.at }), 60000));
 }
 
 // Runs the script and passes on each line of its log as it is written (an admin process has no output we can read).
@@ -125,16 +148,23 @@ function apply(ids, ctx) {
     const { userData, fetchFn, downloads, shell, clean, say } = ctx;
     const f = files(userData), Genres = last.genres.join(','), driver = last.driver;
     const has = (id) => picked.some((i) => i.id === id);
+    // written before anything changes, so it is there even if the PC goes down halfway; one with a restore point stays until the next one
+    const note = { at: new Date().toISOString(), broken: last.broken, restore: false };
+    const keep = () => fs.writeFileSync(f.last, JSON.stringify(note));
+    if (!(readLast(userData) || {}).restore) keep();
     const script = picked.filter((i) => i.id !== 'gpudriver' && !CLEAN.some((c) => c.id === i.id));
+    const watch = (l) => { if (/^OK    Restore point made/.test(l)) { note.restore = true; keep(); } say(l); };
     for (const admin of [true, false]) {
       const mine = script.filter((i) => !!i.admin === admin).map((i) => i.id);
+      if (admin && (mine.length || has('gpudriver'))) mine.unshift('restore');
       if (!mine.length) continue;
       if (admin) say('Windows asks for admin rights once...');
-      await logged({ Action: 'apply', Genres, Items: mine.join(','), State: admin ? f.admin : f.user }, admin, userData, say);
+      await logged({ Action: 'apply', Genres, Items: mine.join(','), State: admin ? f.admin : f.user }, admin, userData, watch);
     }
     const tidy = CLEAN.filter((c) => has(c.id)).map((c) => c.id);
     if (tidy.length) for (const l of await clean(tidy)) say('OK    ' + l);
-    if (has('gpudriver')) {
+    if (has('gpudriver') && !note.restore) say('SKIP  The graphics driver was left alone: there is no restore point to go back to');
+    else if (has('gpudriver')) {
       try {
         const file = await gpu.download(fetchFn, driver, downloads, (p) => say({ received: p.received, total: p.total }));
         const err = await shell.openPath(file);
@@ -158,4 +188,4 @@ function undo({ userData, say }) {
   });
 }
 
-module.exports = { scan, apply, undo, hasUndo, _test: { validGenres, validItems, command, GENRES, CLEAN, setLast: (l) => { last = l; } } };
+module.exports = { scan, apply, undo, hasUndo, health, isBusy: () => busy, _test: { powershell, validGenres, validItems, verdict, command, GENRES, GROUPS, CLEAN, setLast: (l) => { last = l; }, readLast } };
