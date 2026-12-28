@@ -34,7 +34,7 @@ async function once(port, gist) { // one tunnel, from start until it stops answe
     address = url;
     let published = false, misses = 0;
     while (alive() && misses < 4) {
-      if (await ok(url + '/up')) { misses = 0; published ||= !gist || await publish(gist, url); } else if (await ok('https://cloudflare-dns.com/dns-query?name=cloudflare.com&type=A&ct=application/dns-json')) misses++; // only counts while this PC is online
+      if (await ok(url + '/up')) { misses = 0; published ||= !gist || await publish(gist, url); } else if (await listed('cloudflare.com')) misses++; // only counts while this PC is online
       await sleep(published ? 30000 : 5000);
     }
     return published;
