@@ -108,7 +108,7 @@ export async function readPage(url, signal) {
 }
 
 // ---------- search sources: each returns [{ title, url, text, date?, full? }]; full means no page read is needed ----------
-const unmark = (s) => decode(s.replace(/!?\[([^\[\]]*)\]\([^()\s]*\)/g, '$1').replace(/<[^<>]*>|\*\*|__|^[ \t]*(?:#+|\* \* \*)[ \t]*/gm, '')); // Markdown to plain text
+const unmark = (s) => decode(s.replace(/!?\[([^\[\]]*)\]\([^()\s]*\)/g, '$1').replace(/<[^<>]*>|\*\*|__|^[ \t]*(?:#+|\* \* \*)[ \t]*/gm, '').replace(/(?<!\w)_([^_\s]+)_(?!\w)/g, '$1').replace(/\\([^\w\s])/g, '$1')); // Markdown to plain text
 const paused = new Map(); // service -> time until which it has asked for a break
 
 // Four services that offer free searching without an account. Each has its own hourly or daily allowance.
@@ -303,8 +303,8 @@ const LEVELS = [
 // plan(sources|null) returns more searches: first from the question alone, later from what is still missing.
 // A search is a query, { ask, queries } for a part of the question that gets its own search, or { article } for a Wikipedia article to read.
 // quick returns as soon as there is something to answer from. The planned searches then continue in the background without using up
-// the services' free limits. dig(list) waits for them and searches for what is still missing, stop() ends them.
-export async function gather(question, { plan = async () => [], emit = () => {}, signal: outer = new AbortController().signal, depth = 0, quick = false } = {}) {
+// the services' free limits. early(sources) gets the first results while the deeper levels go on. dig(list) waits for them and searches for what is still missing, stop() ends them.
+export async function gather(question, { plan = async () => [], emit = () => {}, signal: outer = new AbortController().signal, depth = 0, quick = false, early = () => {} } = {}) {
   const own = new AbortController(), signal = AbortSignal.any([outer, own.signal]);
   const docs = new Map(), asked = new Set([question.toLowerCase()]), weights = new Map(), frontier = new Map(), started = Date.now();
   const { rounds, limit: usual, budget, chars: room } = LEVELS[depth], session = randomUUID(), slot = limiter(depth > 1 ? 32 : 16);
@@ -396,9 +396,10 @@ export async function gather(question, { plan = async () => [], emit = () => {},
     const enough = main.then(() => new Promise((done) => { const ms = grace(); if (ms) setTimeout(done, ms); }));
     await until(Promise.race([Promise.all(jobs).then(() => Promise.all(reading)), enough]), stop).catch(() => signal.throwIfAborted());
     over.abort();
+    if (first) early(pick(9000));
     if (depth && hard.length) { // PDFs and script-built pages, ten at most
       const byKey = new Map(hard.slice(0, 10).map((d) => [urlKey(d.url), d]));
-      const pages = await readHard([...byKey.values()].map((d) => d.url), question, AbortSignal.any([signal, AbortSignal.timeout(5000)]), session).catch(() => { signal.throwIfAborted(); return []; });
+      const pages = await readHard([...byKey.values()].map((d) => d.url), question, AbortSignal.any([signal, AbortSignal.timeout(depth > 1 ? 5000 : 2500)]), session).catch(() => { signal.throwIfAborted(); return []; });
       for (const p of pages) { const d = byKey.get(urlKey(p.url)); if (d && p.text.length > d.text.length) { d.text = p.text.slice(0, 40000); read++; emit('read', { url: d.url, ok: true }); } }
     }
   };
@@ -441,6 +442,7 @@ const numbers = (s) => s.replace(/(\d)[,.\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').m
 export function check(answer, sources) {
   const facts = new Map(sources.map((s) => { const t = `${s.title} ${s.date} ${s.text}`; return [s.id, { numbers: new Set(numbers(t)), words: new Set(words(t)) }]; }));
   const flags = [];
+  answer = answer.replace(/(\[\d[\d, ]*\])\s*,\s*(?=\[\d)/g, '$1'); // [1], [2] becomes [1][2], so dropping one leaves no comma behind
   const parts = answer.split(/(\n+|(?<=[.!?](?:\s?\[[\d, ]+\])*)\s+(?=[\p{Lu}*"“]))/u).map((part) => {
     if (!part.trim()) return part;
     const bare = part.replace(CITE, ''), claimed = numbers(bare.replace(/^\s*\d+[.)]\s/, '')).filter((n) => n.length > 1), stems = new Set(words(bare));
@@ -450,7 +452,12 @@ export function check(answer, sources) {
     const keep = new Set((strong.length ? strong : cited).sort((a, b) => proven(b) - proven(a) || shared(b) - shared(a)).slice(0, 3));
     const text = part.replace(CITE, (_, ids) => ids.split(',').map(Number).filter((id) => keep.has(id)).map((id) => `[${id}]`).join('')).replace(/(?:\s*,)+(?=\s*[.;!?](?:\s|$))|,(?=\s*,)/g, '').replace(/ +(?=[.,;:!?](?:\s|$))/g, '');
     const missing = claimed.filter((n) => !(keep.size ? [...keep] : [...facts.keys()]).some((id) => facts.get(id).numbers.has(n)));
-    if (missing.length) flags.push({ sentence: text.trim(), missing });
+    if (!missing.length) return text;
+    // Often the number is right and only the citation is wrong: then the source that has all of these numbers and most of the words is added.
+    const said = [...stems].filter((w) => !/\d/.test(w)), agree = (id) => said.filter((w) => facts.get(id).words.has(w)).length;
+    const right = keep.size && [...facts.keys()].filter((id) => missing.every((n) => facts.get(id).numbers.has(n)) && agree(id) > 1 && agree(id) * 5 >= said.length * 3).sort((a, b) => agree(b) - agree(a))[0];
+    if (right) return text.replace(/\](?!.*\[\d)/s, `][${right}]`);
+    flags.push({ sentence: text.trim(), missing });
     return text;
   });
   return { answer: parts.join(''), flags };

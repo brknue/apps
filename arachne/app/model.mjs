@@ -38,7 +38,7 @@ async function start() {
   const exe = engineFile();
   if (!exe) throw new Error('OLLM has no engine installed. Open OLLM once so it can set one up.');
   const port = await freePort(); base = `http://127.0.0.1:${port}`;
-  const child = llama = spawn(exe, ['-m', files.model, ...(files.eyes ? ['--mmproj', files.eyes] : []), ...(guesses(files.model) ? ['--spec-type', 'draft-mtp', '--spec-draft-n-max', '3'] : []), '--host', '127.0.0.1', '--port', String(port), '-c', '24576', '-np', '2', '--kv-unified', '--fit-target', '256', '--cache-ram', '0', '--jinja', '--no-webui'],
+  const child = llama = spawn(exe, ['-m', files.model, ...(files.eyes ? ['--mmproj', files.eyes] : []), ...(guesses(files.model) ? ['--spec-type', 'draft-mtp', '--spec-draft-n-max', '3'] : []), '--host', '127.0.0.1', '--port', String(port), '-c', '24576', '-np', '2', '--kv-unified', '-ctk', 'q8_0', '-ctv', 'q8_0', '--fit-target', '512', '--cache-ram', '0', '--jinja', '--no-webui'], // the compact cache and the margin keep the 9B on an 8 GB card while other programs draw: 120 instead of 10 to 100 tokens a second
     { stdio: 'ignore', windowsHide: true, env: { ...process.env, LLAMA_API_KEY: key } });
   let dead = false;
   const gone = new Promise((_, no) => { child.once('error', no); child.once('exit', (c) => { dead = true; if (llama === child) llama = ready = undefined; no(new Error(`The model stopped (code ${c}). Close other GPU-heavy apps and try again.`)); }); });

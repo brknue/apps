@@ -7,6 +7,7 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { claim, prefer, rest, wake } from './model.mjs';
+import { makePdf } from './pdf.mjs';
 import { keepTunnel, stopTunnel, webHost } from './remote.mjs';
 import { place, research } from './research.mjs';
 
@@ -25,7 +26,7 @@ if (process.argv.includes('--set-password')) { // reads the password from standa
 }
 
 const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
-const PAGE = read('./index.html'), WEB_PAGE = PAGE.replace('<body>', '<body data-web>'), LOGIN = read('./login.html');
+const PAGE = read('./index.html'), WEB_PAGE = PAGE.replace('<body>', '<body data-web>'), LOGIN = read('./login.html'), WORKER = read('./sw.js');
 const openWindow = () => { if (!process.argv.includes('--no-open')) spawn('cmd', ['/c', 'start', '', 'msedge', `--app=http://127.0.0.1:${PORT}`], { stdio: 'ignore', windowsHide: true }); };
 
 // ---------- jobs: a search keeps running and keeps its results, so a phone can lose the connection and pick it up again ----------
@@ -38,9 +39,9 @@ function begin(input) {
   const ring = () => { for (const go of job.waiting) go(); job.waiting.clear(); };
   const emit = (event, data) => { if (!job.stop.signal.aborted) { job.events.push([event, data]); ring(); } };
   jobs.set(id, job);
-  claim(!input.photo && input.depth > 0, !!input.photo?.image).then((done) => (input.photo ? place : research)(input, emit, job.stop.signal).finally(done))
+  claim(!input.photo && input.depth > 0, !!input.photo?.image).then((done) => (input.photo ? place : research)(input, emit, job.stop.signal).finally(done)).then((report) => { job.report = report; })
     .catch((e) => emit('fail', { message: e.name === 'TimeoutError' ? 'That took too long. Try again.' : e.message }))
-    .finally(() => { job.done = true; lastSeen = Math.max(lastSeen, Date.now() - 60000); ring(); setTimeout(() => jobs.delete(id), 900000).unref(); });
+    .finally(() => { job.done = true; lastSeen = Math.max(lastSeen, Date.now() - 60000); ring(); setTimeout(() => jobs.delete(id), 3600000).unref(); }); // an hour, so a PDF can still be made later
   return id;
 }
 async function events(job, from) { // waits up to 20 seconds for something new, then collects 30 ms worth of it
@@ -93,18 +94,26 @@ async function handle(req, res, web) {
   if (web && !signedIn(req)) return route === 'GET /' ? page(LOGIN) : json({ error: 'signed out' }, 401);
   lastSeen = Date.now();
 
-  if (route === 'GET /') return page(web ? WEB_PAGE : PAGE, 200, "script-src 'unsafe-inline'; connect-src 'self'; img-src blob: data:; ");
+  if (route === 'GET /') return page(web ? WEB_PAGE : PAGE, 200, "script-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src blob: data:; ");
+  if (web && route === 'GET /sw.js') return send(200, WORKER, { 'Content-Type': 'text/javascript' });
   if (route === 'POST /alive') { const level = await body(req, 10); return json(await Promise.race([(level ? prefer(level !== '0') : wake()).then(() => ({ ready: true }), (e) => ({ error: e.message })), sleep(20000, {})])); } // the page names the level when it changes, so the right model is loaded before the question is typed
   if (route === 'POST /bye') { jobs.get(await body(req, 100))?.stop.abort(); lastSeen = Date.now() - 75000; return send(204); } // window closed: free the GPU soon
   if (route === 'POST /stop') { jobs.get(await body(req, 100))?.stop.abort(); return send(204); }
   if (web && route === 'POST /logout') { sessions.clear(); return send(303, '', { Location: '/', 'Set-Cookie': '__Host-arachne=; Path=/; Secure; HttpOnly; Max-Age=0' }); } // signs out every device
   if (route === 'GET /events') { const job = jobs.get(url.searchParams.get('id')); return job ? json(await events(job, Math.max(0, +url.searchParams.get('from') || 0))) : json({ error: 'gone' }, 404); }
+  if (route === 'GET /pdf') {
+    const job = jobs.get(url.searchParams.get('id')); if (!job?.report) return json({ error: 'That search is no longer available. Search again to get a PDF.' }, 404);
+    job.pdf ??= makePdf(job.report).catch((e) => { job.pdf = undefined; throw e; });
+    return job.pdf.then((pdf) => send(200, pdf, { 'Content-Type': 'application/pdf' }), (e) => json({ error: e.message }, 500));
+  }
   if (route === 'POST /research') {
     const q = JSON.parse(await body(req, 6e6)), question = String(q.question || '').trim().slice(0, 1000), { image, exif } = q.photo || {};
     if (image !== undefined && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)) return json({ error: 'That is not a photo Arachne can read.' }, 400);
     if (!question && !image && !exif) return json({ error: 'Type a question or add a photo first.' }, 400);
     if (running() >= 3) return json({ error: 'Three searches are already running. Wait for one to finish.' }, 429);
-    return json({ id: begin({ question, depth: Math.min(2, Math.max(0, Math.trunc(+q.depth) || 0)), photo: q.photo && { image, exif: typeof exif === 'string' ? exif : '' } }) });
+    const level = (v, top) => Math.min(top, Math.max(0, Math.trunc(+v) || 0)), { previous: p } = q;
+    const previous = p && { question: String(p.question || '').slice(0, 1000), answer: String(p.answer || '').slice(0, 1500) };
+    return json({ id: begin({ question, depth: level(q.depth, 2), length: level(q.length ?? 2, 5), previous, photo: q.photo && { image, exif: typeof exif === 'string' ? exif : '' } }) });
   }
   send(404);
 }

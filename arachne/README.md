@@ -1,6 +1,6 @@
 # Arachne
 
-A research engine for Windows. It searches the web, reads the pages, follows links and writes an answer with numbered sources. It can also work out where a photo was taken. The models run on your own graphics card through [OLLM](https://brknue.github.io/OLLM/).
+A research engine for Windows. It searches the web, reads the pages, follows links and writes an answer with numbered sources. It can also work out where a photo was taken and give you the result as a PDF. The models run on your own graphics card through [OLLM](https://brknue.github.io/OLLM/).
 
 ## Set it up
 
@@ -34,13 +34,23 @@ The models are Qwen3.5 4B and 9B with research instructions built in. `build-mod
 
 `node test.mjs` runs the offline self-check.
 
+## Choose how far it searches and how much it writes
+
+**Search** decides how many pages it reads. Fast takes a few seconds. Deep takes about 20 seconds and shows a first answer in grey while it checks more pages. Deepest follows links for up to two minutes.
+
+**Length** decides how much it writes, from one sentence (ultra short) to a report of several thousand words (full detail). Any length works with any search.
+
+**PDF** saves the answer, all sources and the passages found on each page. You can also tick it after the answer is there. Microsoft Edge makes the file, so nothing extra is installed.
+
+Type a follow-up such as "and in Austria?" and Arachne turns it into a full question. Earlier answers stay further down the page.
+
 ## Use it inside OLLM
 
 `mcp.mjs` offers the web research as a tool. Add an MCP server in OLLM with the command `node` and the full path of `mcp.mjs`.
 
 ## Reach it from the web
 
-Off until you set a password. `"your password" | node server.mjs --set-password` stores only a salted scrypt hash in `%LOCALAPPDATA%\Arachne\settings.json`. Put Cloudflare's [cloudflared.exe](https://github.com/cloudflare/cloudflared/releases) into a folder named `tunnel` next to `server.mjs`. Arachne then keeps a tunnel open while it runs, and everything behind it asks for the password. After five wrong tries an address has to wait 15 minutes.
+Off until you set a password. `"your password" | node server.mjs --set-password` stores only a salted scrypt hash in `%LOCALAPPDATA%\Arachne\settings.json`. Put Cloudflare's [cloudflared.exe](https://github.com/cloudflare/cloudflared/releases) into a folder named `tunnel` next to `server.mjs`. Arachne then keeps a tunnel open while it runs, and everything behind it asks for the password. After five wrong tries an address has to wait 15 minutes. If the PC is off, the website and a page that is still open on your phone both say so.
 
 The tunnel's address changes with every start. To publish the current one, create a gist with a file `arachne.json`, sign in with the GitHub CLI, and add the gist's id to `settings.json` as `"gist"`.
 

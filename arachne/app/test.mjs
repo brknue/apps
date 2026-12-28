@@ -7,7 +7,8 @@ import path from 'node:path';
 import { asPrompt, check, gather, htmlToText, pageLinks, privateIp, rank, readPage, targets, words } from './engine.mjs';
 import { modelFiles } from './model.mjs';
 import { readExif, sharedWords, wholeNames } from './photo.mjs';
-import { extend, isNote, nextSearch, noteEnds } from './research.mjs';
+import { toHtml } from './pdf.mjs';
+import { extend, isNote, nextSearch, noteEnds, unpadded } from './research.mjs';
 
 // text extraction
 const page = htmlToText('<title>A &amp; B</title><nav>menu</nav><article><h1>Hi</h1><script>evil()</script><p title="a">One&#39;s <b>two</b></p></article>');
@@ -53,7 +54,8 @@ assert.deepEqual([topOf(false), topOf(true)], ['https://old.test/', 'https://new
 const src = [{ id: 1, title: 'Ollama funding', date: '', text: 'Ollama raised $65 million and has 9,000,000 users.' }, { id: 2, title: 'Ollama', date: '2026-07-09', text: 'Ollama was founded in 2021.' }, { id: 3, title: 'Cake', date: '', text: 'Bake for 30 minutes.' }];
 const clean = 'Ollama raised $65 million [1]. Ollama has 9000000 users [1].\n1. Ollama was founded in 2021 [2].';
 assert.deepEqual(check(clean, src), { answer: clean, flags: [] });
-assert.deepEqual(check('Ollama raised $75 million [1]. Ollama was founded in 2021 [1].', src).flags.map((f) => f.missing), [['75'], ['2021']]);
+assert.deepEqual(check('Ollama raised $75 million [1]. Cakes were founded in 2021 [1].', src).flags.map((f) => f.missing), [['75'], ['2021']]);
+assert.deepEqual(check('Ollama was founded in 2021 [1].', src), { answer: 'Ollama was founded in 2021 [1][2].', flags: [] }); // right number, wrong source: the right one is added
 assert.deepEqual(check('Ollama raised $65 million [1, 3][9].', src), { answer: 'Ollama raised $65 million [1].', flags: [] });
 assert.deepEqual(check('', src), { answer: '', flags: [] });
 assert.equal(check('Ollama raised money [9]. Fine [1] .', src).answer, 'Ollama raised money. Fine [1].');
@@ -75,6 +77,16 @@ assert(!['MISSING: who?\nARTICLES: A; B\nSEARCH: a; b', 'MISSING\nwho?\nARTICLES
 assert.deepEqual(nextSearch('MISSING: only this?').list, [{ ask: 'only this?', queries: ['only this?'] }]);
 assert.deepEqual(extend([{ id: 1, url: 'a', text: 'one\n[…]\ntwo' }, { id: 2, url: 'b', text: 'x' }], [{ id: 1, url: 'c', text: 'new' }, { id: 2, url: 'a', text: 'two\n[…]\nthree' }, { id: 3, url: 'b', text: 'x' }]).slice(2),
   [{ id: 3, url: 'c', text: 'new' }, { id: 1, url: 'a', text: 'three' }]);
+
+// padding: the text ends before the same eight words come back for the third time, ordinary text stays whole
+{ const pad = (x) => `**${x}**\nThe ${x} is a key factor in the running cost of the calculation [6].\n\n`, good = 'It costs 5 euros [1].\n\n';
+  assert.equal(unpadded(good + ['gas', 'oil', 'roof', 'wall'].map(pad).join('')), (good + pad('gas') + pad('oil')).trimEnd());
+  assert.equal(unpadded(clean), clean); assert.equal(unpadded(''), ''); }
+
+// PDF: headings, lists and citations are kept, and nothing from a page or an answer can become markup
+{ const html = toHtml({ question: 'A <b>?', answer: '# Top\nFact **one** [1][7].\n- a <img src=x>\n- b\n\nWrong 5 [1].', flags: [{ sentence: 'Wrong 5 [1].' }], sources: [{ id: 1, title: '</li><script>x</script>', url: 'javascript:alert(1)', via: 'Web', text: `${'<script>y</script> long passage '.repeat(4)}\n[…]\n${'<script>y</script> long passage '.repeat(4)}` }] });
+  assert(!/<script|<img|javascript:/.test(html)); assert.match(html, /<h2>Top<\/h2>\n<p>Fact <b>one<\/b> <a class="cite" href="#s1">\[1\]<\/a>\[7\]\.<\/p>\n<ul>\n<li>a /);
+  assert.match(html, /<span class="flag">Wrong 5 /); assert.equal(html.match(/long passage/g).length, 4); }
 
 // a model counts as downloaded only when all of its parts are there
 { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arachne-')), put = (n) => fs.writeFileSync(path.join(dir, n), '');

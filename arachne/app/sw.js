@@ -1,0 +1,7 @@
+// Runs in the browser that opened Arachne from the web. When the main PC is off, the browser would only show an error of its own. This page says what is wrong.
+const off = () => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Main PC is off</title><style>
+:root { color-scheme: dark; } body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 24px 7vw; box-sizing: border-box; background: #000; color: #c9ccd4; font: 17px/1.6 Arial, Helvetica, sans-serif; }
+h1 { margin: 0 0 14px; font: 34px/1.25 "Sitka Text", Georgia, serif; color: #fff; } p { margin: 0 0 24px; max-width: 46ch; } a { align-self: start; padding: 12px 22px; background: #ff4d7d; color: #22000c; font-weight: bold; text-decoration: none; }
+</style></head><body><h1>Main PC is shut off</h1><p>Arachne runs on the main PC, and that PC does not answer. It is shut off, asleep or offline. Turn it on, then open Arachne from the website, because its address changes with every start.</p><a href="https://brknue.github.io/apps/arachne/">Go to the website</a></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('fetch', (e) => { if (e.request.mode === 'navigate' && e.request.method === 'GET') e.respondWith(fetch(e.request).then((r) => (r.status >= 502 ? off() : r), off)); }); // Cloudflare answers 530 for a closed tunnel
