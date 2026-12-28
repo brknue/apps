@@ -30,10 +30,11 @@ async function once(port, gist) { // one tunnel, from start until it stops answe
   try {
     for (let i = 0; i < 60 && !url && alive(); i++) await sleep(500);
     if (!url) return false;
-    for (let i = 0; i < 90 && alive() && !(await listed(new URL(url).host)); i++) await sleep(1000);
+    // A new name can take minutes to appear (113 s measured), so giving up early would throw away good tunnels.
+    for (let i = 0; i < 600 && alive() && !(await listed(new URL(url).host)); i++) await sleep(1000);
     address = url;
     let published = false, misses = 0;
-    while (alive() && misses < 4) {
+    while (alive() && misses < (published ? 4 : 24)) { // two minutes without an answer
       if (await ok(url + '/up')) { misses = 0; published ||= !gist || await publish(gist, url); } else if (await listed('cloudflare.com')) misses++; // only counts while this PC is online
       await sleep(published ? 30000 : 5000);
     }
