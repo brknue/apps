@@ -30,8 +30,10 @@ async function once(port, gist) { // one tunnel, from start until it stops answe
   try {
     for (let i = 0; i < 60 && !url && alive(); i++) await sleep(500);
     if (!url) return false;
-    // A new name can take minutes to appear (113 s measured), so giving up early would throw away good tunnels.
-    for (let i = 0; i < 600 && alive() && !(await listed(new URL(url).host)); i++) await sleep(1000);
+    // Cloudflare lists a name within about two minutes or never, so after four a new tunnel has the better chance.
+    let found = false;
+    for (let i = 0; i < 240 && alive() && !(found = await listed(new URL(url).host)); i++) await sleep(1000);
+    if (!found) return false;
     address = url;
     let published = false, misses = 0;
     while (alive() && misses < (published ? 4 : 24)) { // two minutes without an answer
